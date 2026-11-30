@@ -105,7 +105,8 @@ def test_model_router_and_null_cost_for_unknown() -> None:
     assert low_tier == "low"
     assert high_model == "gemini-4-neon"
     assert high_tier == "high"
-    assert (estimate_cost_usd("gemini-3.8-flash", 1000, 500) or 0.0) > 0.0
+    # Cloud prices stay None (SQL NULL) until verified against a real provider pricing response.
+    assert estimate_cost_usd("gemini-3.8-flash", 1000, 500) is None
     assert estimate_cost_usd("qwen2.5:3b", 1000, 500) == 0.0
     assert estimate_cost_usd("unlisted-custom-model", 1000, 500) is None
 
@@ -135,7 +136,7 @@ def test_structured_output_retry_record_and_replay(tmp_path: Path) -> None:
         )
         assert parsed.action == "split_po"
         assert row.replayed is False
-        assert row.cost_usd is not None and row.cost_usd > 0.0
+        assert row.cost_usd is None
 
         replayed, replay_row = invoke_structured_llm(
             db,
