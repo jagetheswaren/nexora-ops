@@ -11,7 +11,7 @@ export function Overview() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-semibold text-[var(--text)]">Operations Overview</h1>
           <p className="text-xs text-[var(--text-muted)]">
@@ -22,7 +22,7 @@ export function Overview() {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--accent)] text-[#0F1115] rounded-[4px] hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--accent)] text-[#0F1115] rounded-[4px] hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
           Check Health
@@ -69,23 +69,23 @@ export function Overview() {
 
         {data && (
           <dl className="divide-y divide-[var(--border)] text-xs">
-            <div className="px-4 py-2.5 flex justify-between">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-4">
               <dt className="text-[var(--text-muted)]">Service</dt>
-              <dd className="num text-[var(--text)]">{data.service}</dd>
+              <dd className="num text-[var(--text)] text-right">{data.service}</dd>
             </div>
-            <div className="px-4 py-2.5 flex justify-between">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-4">
               <dt className="text-[var(--text-muted)]">API Version</dt>
-              <dd className="num text-[var(--text)]">{data.version}</dd>
+              <dd className="num text-[var(--text)] text-right">{data.version}</dd>
             </div>
-            <div className="px-4 py-2.5 flex justify-between">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-4">
               <dt className="text-[var(--text-muted)]">Database Engine</dt>
-              <dd className="num text-[var(--text)]">
+              <dd className="num text-[var(--text)] text-right">
                 {data.database} ({data.database_connected ? "connected" : "disconnected"})
               </dd>
             </div>
-            <div className="px-4 py-2.5 flex justify-between">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-4">
               <dt className="text-[var(--text-muted)]">AI Provider Mode</dt>
-              <dd className="num text-[var(--text)]">{data.ai_provider}</dd>
+              <dd className="num text-[var(--text)] text-right">{data.ai_provider}</dd>
             </div>
           </dl>
         )}
