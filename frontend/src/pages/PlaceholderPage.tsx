@@ -8,16 +8,16 @@ export function PlaceholderPage({
   description: string;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="h-full overflow-y-auto p-6 pb-24 max-w-4xl mx-auto space-y-4">
       <div>
-        <h1 className="text-base font-semibold text-[var(--text)]">{title}</h1>
-        <p className="text-xs text-[var(--text-muted)]">{description}</p>
+        <h1 className="font-display text-xl font-semibold text-[var(--text)]">{title}</h1>
+        <p className="text-xs text-[var(--muted)] mt-0.5">{description}</p>
       </div>
-      <div className="panel p-6 text-xs text-[var(--text-muted)] space-y-2">
+      <div className="surface-panel p-5 text-xs text-[var(--muted)] space-y-2">
         <div className="font-medium text-[var(--text)]">Scheduled for {milestone}</div>
         <p>
-          This workspace route is wired in the Milestone 1 shell and awaits backend models and
-          endpoints before displaying live operational records.
+          Canvas view is currently under review. This route is wired to the Mission Control dock and
+          will be implemented after your Canvas approval.
         </p>
       </div>
     </div>

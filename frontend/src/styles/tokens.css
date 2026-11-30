@@ -1,61 +1,60 @@
 :root {
-  /* surfaces */
-  --bg: #0f1115;
-  --surface: #161a20;
-  --surface-2: #1c2128;
-  --border: #2a313b;
-  --border-strong: #3a434f;
+  --bg: #0b0b0c;
+  --surface: #141415;
+  --surface-2: #1c1c1f;
+  --border: #26262a;
+  --border-strong: #38383e;
+  --text: #f2f2f0;
+  --muted: #8e8e93;
 
-  /* text */
-  --text: #e6e9ee;
-  --text-muted: #8b94a3;
+  --accent: #d4ff3a;
+  --accent-soft: rgba(212, 255, 58, 0.12);
 
-  /* accent: primary action and active state only */
-  --accent: #2dd4bf;
-  --accent-soft: rgb(45 212 191 / 0.12);
+  --success: #34d399;
+  --warning: #f5a524;
+  --danger: #ff5a4e;
 
-  /* status */
-  --success: #3fb950;
-  --warning: #d29922;
-  --danger: #f85149;
+  --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
+  --font-body: "Geist", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
 
-  /* type */
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  /* shape and spacing */
   --radius-sm: 4px;
   --radius-md: 8px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-
-  /* motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 150ms;
-  --dur-base: 220ms;
+  --dur-base: 240ms;
 }
 
-body {
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Single subtle top ambient gradient; no neon blobs. */
-body::before {
+/* Subtle film grain under 4% opacity */
+body::after {
   content: "";
   position: fixed;
-  inset: 0 0 auto 0;
-  height: 280px;
-  background: radial-gradient(60% 100% at 50% 0%, rgb(45 212 191 / 0.08), transparent);
+  inset: 0;
   pointer-events: none;
-  z-index: -1;
+  z-index: 9999;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 .num {
@@ -63,34 +62,37 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
-.panel {
-  position: relative;
+.surface-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
-.panel::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(
-    180px circle at var(--mx, 50%) var(--my, 0%),
-    var(--accent) 0%,
-    transparent 70%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-out);
-  pointer-events: none;
+.react-flow__controls {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: none !important;
 }
 
-.panel:hover::after {
+.react-flow__controls-button {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--muted) !important;
+  fill: var(--muted) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  fill: var(--text) !important;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: var(--muted) !important;
   opacity: 0.45;
+  font-size: 10px !important;
 }
 
 :focus-visible {
