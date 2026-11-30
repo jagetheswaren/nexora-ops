@@ -22,6 +22,7 @@ interface MissionState {
   setInspectorOpen: (open: boolean) => void;
   setCommandOpen: (open: boolean) => void;
   setCommandQuery: (query: string) => void;
+  scrubToStep: (index: number) => void;
   triggerScenario: (scenarioId?: string) => void;
   approveActiveRun: () => void;
   runCommandInput: (input: string) => string;
@@ -40,7 +41,7 @@ export const useMissionStore = create<MissionState>((set, get) => ({
   agents: SEEDED_AGENTS,
   runs: SEEDED_RUNS,
   activeRunId: SEEDED_RUNS[0].id,
-  runState: "idle",
+  runState: "completed",
   stepCursor: SEEDED_RUNS[0].messages.length - 1,
   activeEdgeId: null,
   activeNodeId: null,
@@ -60,6 +61,27 @@ export const useMissionStore = create<MissionState>((set, get) => ({
   setInspectorOpen: (open) => set({ inspectorOpen: open }),
   setCommandOpen: (open) => set({ commandOpen: open }),
   setCommandQuery: (query) => set({ commandQuery: query }),
+
+  scrubToStep: (index) => {
+    clearRunTimer();
+    const { runs, activeRunId, approvedRunIds } = get();
+    const run = runs.find((r) => r.id === activeRunId) || runs[0];
+    const clamped = Math.max(0, Math.min(index, run.messages.length - 1));
+    const msg = run.messages[clamped];
+    const isAtEnd = clamped === run.messages.length - 1;
+    const needsApproval =
+      isAtEnd &&
+      run.authority.verdict === "REQUIRE_APPROVAL" &&
+      !approvedRunIds[run.id];
+
+    set({
+      stepCursor: clamped,
+      visibleMessages: run.messages.slice(0, clamped + 1),
+      activeEdgeId: isAtEnd ? null : msg.edgeId,
+      activeNodeId: msg.toNodeId,
+      runState: isAtEnd ? (needsApproval ? "waiting_approval" : "completed") : "idle",
+    });
+  },
 
   triggerScenario: (scenarioId) => {
     clearRunTimer();

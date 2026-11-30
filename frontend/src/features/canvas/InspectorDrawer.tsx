@@ -22,6 +22,7 @@ export function InspectorDrawer() {
   const isApproved = Boolean(approvedRunIds[activeRun.id]);
   const waitingApproval =
     activeRun.authority.verdict === "REQUIRE_APPROVAL" && !isApproved;
+  const isLive = runState === "running";
 
   return (
     <AnimatePresence>
@@ -32,13 +33,15 @@ export function InspectorDrawer() {
           exit={{ x: 24, opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
           aria-label="Run and node inspector"
-          className="absolute top-3 right-3 bottom-20 z-30 w-[calc(100vw-24px)] sm:w-88 surface-panel flex flex-col overflow-hidden shadow-xl"
+          className="absolute top-3 right-3 bottom-24 z-30 w-[calc(100vw-24px)] sm:w-88 surface-panel flex flex-col overflow-hidden shadow-xl"
         >
           <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="num text-xs text-[var(--accent)]">{activeRun.id}</span>
-                <span className="num text-[10px] px-1.5 py-0.5 rounded-[4px] border border-[var(--border)] text-[var(--muted)]">
+                <span className={`num text-xs ${isLive ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
+                  {activeRun.id}
+                </span>
+                <span className="num text-[11px] px-1.5 py-0.5 rounded-[4px] border border-[var(--border)] text-[var(--muted)]">
                   demo data
                 </span>
               </div>
@@ -56,33 +59,36 @@ export function InspectorDrawer() {
             </button>
           </div>
 
-          <div className="px-4 py-3 border-b border-[var(--border)] grid grid-cols-2 gap-3 bg-[var(--surface-2)]/40">
+          <div className="px-4 py-3 border-b border-[var(--border)] grid grid-cols-2 gap-3 bg-[var(--surface-2)]/30">
             <div>
-              <div className="text-[11px] text-[var(--muted)]">Estimated Cost</div>
+              <div className="text-xs text-[var(--muted)]">Estimated Cost</div>
               <div className="font-display text-2xl font-semibold text-[var(--text)] tracking-tight mt-0.5">
                 <NumberTicker value={activeRun.simulation.costUsd} prefix="$" />
               </div>
-              <div className="num text-[11px] text-[var(--muted)]">
+              <div className="num text-xs text-[var(--muted)]">
                 {activeRun.simulation.costDeltaPct > 0 ? "+" : ""}
                 {activeRun.simulation.costDeltaPct.toFixed(1)}% delta
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[var(--muted)]">Twin Risk Score</div>
+              <div className="text-xs text-[var(--muted)]">Twin Risk Score</div>
               <div className="font-display text-2xl font-semibold text-[var(--text)] tracking-tight mt-0.5 flex items-baseline gap-1.5">
                 <span className="num text-sm text-[var(--muted)] line-through">
                   {activeRun.simulation.beforeRisk}
                 </span>
-                <NumberTicker value={activeRun.simulation.afterRisk} className="text-[var(--accent)]" />
+                <NumberTicker
+                  value={activeRun.simulation.afterRisk}
+                  className={isLive ? "text-[var(--accent)]" : "text-[var(--text)]"}
+                />
               </div>
-              <div className="num text-[11px] text-[var(--success)]">
+              <div className="num text-xs text-[var(--muted)]">
                 {Math.round(activeRun.simulation.confidence * 100)}% confidence
               </div>
             </div>
           </div>
 
           {selectedAgent && (
-            <div className="px-4 py-3 border-b border-[var(--border)] space-y-2 text-xs">
+            <div className="px-4 py-3 border-b border-[var(--border)] space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-[var(--muted)]">Autonomy Level</span>
                 <span className="num font-medium text-[var(--text)]">
@@ -95,7 +101,7 @@ export function InspectorDrawer() {
                   ${selectedAgent.spendLimitUsd.toLocaleString()} · {selectedAgent.trustScore.toFixed(1)}%
                 </span>
               </div>
-              <p className="text-[var(--muted)]">{selectedAgent.summary}</p>
+              <p className="text-[var(--muted)] pt-0.5">{selectedAgent.summary}</p>
             </div>
           )}
 
@@ -126,22 +132,21 @@ export function InspectorDrawer() {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
-              Execution Trace ({visibleMessages.length}/{activeRun.messages.length})
+          <div className="flex-1 overflow-y-auto px-4 py-3">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)] pb-2 border-b border-[var(--border)]">
+              Execution Timeline ({visibleMessages.length}/{activeRun.messages.length})
             </div>
-            {visibleMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className="p-2.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface-2)]/50 space-y-1 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-[var(--text)]">{msg.actorName}</span>
-                  <span className="num text-[10px] text-[var(--muted)]">{msg.timestamp}</span>
+            <div className="divide-y divide-[var(--border)]">
+              {visibleMessages.map((msg) => (
+                <div key={msg.id} className="py-2.5 flex items-start gap-3 text-xs">
+                  <span className="num text-[var(--muted)] w-16 shrink-0">{msg.timestamp}</span>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-medium text-[var(--text)]">{msg.actorName}</div>
+                    <p className="text-[var(--muted)] leading-snug">{msg.content}</p>
+                  </div>
                 </div>
-                <p className="text-[var(--muted)] leading-snug">{msg.content}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </motion.aside>
       )}

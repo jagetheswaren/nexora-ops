@@ -73,7 +73,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="h-12 px-3 sm:px-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <NavLink to="/" className="flex items-center gap-2 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--accent)]" />
+            <span
+              className={`w-2.5 h-2.5 rounded-[2px] transition-colors ${
+                runState === "running" ? "bg-[var(--accent)]" : "bg-[var(--text)]"
+              }`}
+            />
             <span className="font-display text-sm font-bold tracking-tight text-[var(--text)]">
               NEXORA
             </span>
