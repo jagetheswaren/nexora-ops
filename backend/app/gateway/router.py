@@ -1,0 +1,197 @@
+import time
+from pathlib import Path
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings, get_settings
+from app.gateway.providers import (
+    LLMProvider,
+    ProviderResponse,
+    ProviderUnavailableError,
+    build_provider,
+)
+from app.gateway.recorder import load_fixture, save_fixture
+from app.models import LLMCall
+
+T = TypeVar("T", bound=BaseModel)
+
+# Approximate USD per 1M tokens (input, output) for cost attribution.
+MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
+    "gemini-2.5-flash": (0.15, 0.60),
+    "gemini-2.5-pro": (1.25, 10.00),
+    "claude-haiku-5-5": (0.80, 4.00),
+    "claude-sonnet-5-5": (3.00, 15.00),
+    "qwen2.5:3b": (0.0, 0.0),
+    "qwen2.5:7b": (0.0, 0.0),
+}
+
+
+class StructuredOutputError(ValueError):
+    """Raised after structured JSON validation fails across retries."""
+
+
+def select_model(
+    provider: str, *, risk_score: float, complexity: str, settings: Settings
+) -> tuple[str, str]:
+    high = risk_score >= 35.0 or complexity == "high"
+    tier = "high" if high else "low"
+    if provider == "gemini":
+        return ("gemini-2.5-pro" if high else "gemini-2.5-flash"), tier
+    if provider == "anthropic":
+        return ("claude-sonnet-5-5" if high else "claude-haiku-5-5"), tier
+    if provider == "ollama":
+        return (settings.ollama_model_strong if high else settings.ollama_model_fast), tier
+    return "unknown", tier
+
+
+def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
+    in_rate, out_rate = MODEL_PRICING_PER_1M.get(model, (0.0, 0.0))
+    return round((input_tokens * in_rate + output_tokens * out_rate) / 1_000_000.0, 6)
+
+
+def _log_call(
+    db: Session,
+    *,
+    run_id: str | None,
+    agent_id: str,
+    provider: str,
+    model: str,
+    risk_tier: str,
+    input_tokens: int,
+    output_tokens: int,
+    cost_usd: float,
+    latency_ms: int,
+    replayed: bool,
+    status: str,
+    error_detail: str = "",
+) -> LLMCall:
+    row = LLMCall(
+        run_id=run_id,
+        agent_id=agent_id,
+        provider=provider,
+        model=model,
+        risk_tier=risk_tier,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost_usd=cost_usd,
+        latency_ms=latency_ms,
+        replayed=replayed,
+        status=status,
+        error_detail=error_detail,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def _call_with_retry(
+    provider: LLMProvider,
+    *,
+    prompt: str,
+    system_prompt: str,
+    model: str,
+    schema: type[T],
+) -> tuple[T, ProviderResponse]:
+    res = provider.generate(prompt=prompt, system_prompt=system_prompt, model=model, schema=schema)
+    try:
+        return schema.model_validate_json(res.text), res
+    except ValidationError as first_err:
+        retry_prompt = (
+            f"{prompt}\n\nPrevious JSON was invalid: {first_err}. Fix and return valid JSON."
+        )
+        res2 = provider.generate(
+            prompt=retry_prompt, system_prompt=system_prompt, model=model, schema=schema
+        )
+        try:
+            return schema.model_validate_json(res2.text), res2
+        except ValidationError as second_err:
+            raise StructuredOutputError(
+                f"Structured validation failed after 1 retry: {second_err}"
+            ) from second_err
+
+
+def invoke_structured_llm(
+    db: Session,
+    *,
+    agent_id: str,
+    prompt: str,
+    system_prompt: str,
+    schema: type[T],
+    risk_score: float = 15.0,
+    complexity: str = "low",
+    run_id: str | None = None,
+    use_replay_fixture: bool = False,
+    fixture_dir: Path | None = None,
+    record_fixture: bool = False,
+    custom_providers: list[LLMProvider] | None = None,
+) -> tuple[T, LLMCall]:
+    settings = get_settings()
+    started = time.perf_counter()
+
+    if use_replay_fixture:
+        kwargs = {"fixture_dir": fixture_dir} if fixture_dir else {}
+        cached = load_fixture(
+            agent_id=agent_id, prompt=prompt, schema_name=schema.__name__, **kwargs
+        )
+        if cached is not None:
+            parsed = schema.model_validate_json(cached.text)
+            cost = estimate_cost_usd(cached.model, cached.input_tokens, cached.output_tokens)
+            elapsed = int((time.perf_counter() - started) * 1000)
+            row = _log_call(
+                db, run_id=run_id, agent_id=agent_id, provider=cached.provider,
+                model=cached.model, risk_tier="low", input_tokens=cached.input_tokens,
+                output_tokens=cached.output_tokens, cost_usd=cost, latency_ms=elapsed,
+                replayed=True, status="ok",
+            )
+            return parsed, row
+
+    providers = custom_providers or [
+        build_provider(name, settings) for name in settings.fallback_provider_list
+    ]
+    errors: list[str] = []
+
+    for provider in providers:
+        model, tier = select_model(
+            provider.name, risk_score=risk_score, complexity=complexity, settings=settings
+        )
+        try:
+            parsed, res = _call_with_retry(
+                provider, prompt=prompt, system_prompt=system_prompt, model=model, schema=schema
+            )
+            cost = estimate_cost_usd(res.model, res.input_tokens, res.output_tokens)
+            elapsed = int((time.perf_counter() - started) * 1000)
+            if record_fixture:
+                kwargs = {"fixture_dir": fixture_dir} if fixture_dir else {}
+                save_fixture(
+                    agent_id=agent_id, prompt=prompt, schema_name=schema.__name__,
+                    response=res, **kwargs,
+                )
+            row = _log_call(
+                db, run_id=run_id, agent_id=agent_id, provider=res.provider, model=res.model,
+                risk_tier=tier, input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                cost_usd=cost, latency_ms=elapsed, replayed=False, status="ok",
+            )
+            return parsed, row
+        except StructuredOutputError as err:
+            elapsed = int((time.perf_counter() - started) * 1000)
+            _log_call(
+                db, run_id=run_id, agent_id=agent_id, provider=provider.name, model=model,
+                risk_tier=tier, input_tokens=0, output_tokens=0, cost_usd=0.0,
+                latency_ms=elapsed, replayed=False, status="validation_error",
+                error_detail=str(err),
+            )
+            raise
+        except Exception as exc:
+            errors.append(f"{provider.name}: {exc}")
+
+    elapsed = int((time.perf_counter() - started) * 1000)
+    summary = " | ".join(errors)
+    _log_call(
+        db, run_id=run_id, agent_id=agent_id, provider="none", model="none",
+        risk_tier="high" if risk_score >= 35.0 else "low", input_tokens=0, output_tokens=0,
+        cost_usd=0.0, latency_ms=elapsed, replayed=False, status="error", error_detail=summary,
+    )
+    raise ProviderUnavailableError(f"All AI providers unavailable: {summary}")

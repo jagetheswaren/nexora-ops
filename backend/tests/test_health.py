@@ -13,7 +13,7 @@ def test_health_endpoint_returns_ok() -> None:
     assert body["service"] == "NEXORA OPS"
     assert body["database_connected"] is True
     assert body["database"] in {"sqlite", "sqlite_fallback", "postgresql"}
-    assert body["ai_provider"] == "demo"
+    assert body["ai_provider"] in {"gemini", "anthropic", "ollama", "demo"}
 
 
 def test_openapi_docs_accessible() -> None:

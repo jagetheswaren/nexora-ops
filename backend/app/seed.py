@@ -5,7 +5,6 @@ from app.database.connection import SessionLocal, engine
 from app.models import (
     Agent,
     AuditLog,
-    AuthorityDecision,
     Base,
     Budget,
     Employee,
@@ -17,13 +16,12 @@ from app.models import (
     Precedent,
     PurchaseOrder,
     Run,
-    RunMessage,
     ShadowDecision,
-    Simulation,
     Supplier,
     Ticket,
 )
 from app.seed_data import AGENTS_SEED, BUDGETS_SEED, POLICIES_SEED, SUPPLIERS_SEED
+from app.seed_history import seed_history
 
 
 def _seed_company(db: Session) -> None:
@@ -120,59 +118,11 @@ def _seed_operations(db: Session) -> None:
     for provider in ("slack", "google_sheets", "gmail"):
         db.add(Integration(provider=provider, status="not_configured", config_json={}))
 
-    inc = Incident(
-        id="INC-4521",
-        title="Supplier A delay 9d",
-        category="Supply Chain",
-        source="ERP Inventory Webhook",
-        summary="SKU-210 has 6 days of stock; primary shipment #4521 delayed 9 days.",
-        payload_json={"sku": "SKU-210", "delay_days": 9, "on_hand": 150},
-        status="waiting_approval",
-    )
-    db.add(inc)
-    run = Run(
-        id="RUN-4521",
-        incident_id="INC-4521",
-        playbook_id="PB-SUPPLY-01",
-        status="waiting_approval",
-        current_stage="authority_gate",
-        brief_headline="Split PO prevents SKU-210 stockout at +4.0% net cost delta.",
-        outcome_summary="Pending manager approval on split purchase order ($6,400).",
-    )
-    db.add(run)
-    db.add(Simulation(
-        run_id="RUN-4521", before_risk=64.0, after_risk=9.0, cost_usd=6400.0,
-        cost_delta_pct=4.0, days_of_stock_before=6.0, days_of_stock_after=21.0,
-        stockout_before_pct=64.0, stockout_after_pct=9.0, confidence=0.91,
-    ))
-    db.add(AuthorityDecision(
-        run_id="RUN-4521", acting_agent_id="procurement", agent_level="L2",
-        spend_limit_usd=5000.0, proposed_cost_usd=6400.0, verdict="REQUIRE_APPROVAL",
-        reason="Procurement is L2 (Act with approval) and $6,400 exceeds $5,000 limit.",
-    ))
-    db.add(RunMessage(
-        run_id="RUN-4521", step_index=0, stage_label="Intake",
-        from_node_id="intake", to_node_id="orchestrator", edge_id="e-intake-orch",
-        actor_name="Intake", message_type="intake",
-        content="ERP alert: Supplier A delayed shipment #4521 by 9 days.", confidence=1.0,
-    ))
-    db.add(Precedent(
-        run_id="RUN-4521", category="Supply Chain",
-        situation="Primary supplier delayed >7 days with under 7 days of stock on hand.",
-        options_json=["Full expedited Vendor B", "Split expedited + standard PO"],
-        decision="Split PO: 200 units expedited via Supplier B + 300 standard cadence.",
-        outcome="Avoided stockout at +4.0% cost delta.", cost_delta_pct=4.0,
-    ))
-    db.add(ShadowDecision(
-        agent_id="procurement", incident_id="INC-4521",
-        agent_choice="Split PO via Supplier B ($6,400)",
-        human_choice="Split PO via Supplier B ($6,400)",
-        agreed=True, notes="Matched senior buyer decision.",
-    ))
+    seed_history(db)
     db.add(AuditLog(
         actor_type="system", actor_id="seed", action="database.seeded",
         resource_type="system", resource_id="nexora",
-        detail_json={"note": "Initial Milestone 2 company and roster seed"},
+        detail_json={"note": "Seeded 30 runs, 60 shadow decisions, 15 precedents"},
     ))
 
 
@@ -192,6 +142,8 @@ def seed_all(db: Session) -> dict[str, int]:
         "employees": db.scalar(select(func.count(Employee.id))) or 0,
         "incidents": db.scalar(select(func.count(Incident.id))) or 0,
         "runs": db.scalar(select(func.count(Run.id))) or 0,
+        "shadow_decisions": db.scalar(select(func.count(ShadowDecision.id))) or 0,
+        "precedents": db.scalar(select(func.count(Precedent.id))) or 0,
         "policies": db.scalar(select(func.count(Policy.id))) or 0,
         "integrations": db.scalar(select(func.count(Integration.id))) or 0,
     }
