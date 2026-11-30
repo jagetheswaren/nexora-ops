@@ -1,13 +1,23 @@
 import { useState } from "react";
-import { Play, Radio, X } from "lucide-react";
+import { Play, Radio, Sparkles, X } from "lucide-react";
 import { useMissionStore } from "../../stores/missionStore";
 
 export function IncidentFeed() {
-  const { runs, activeRunId, runState, triggerScenario } = useMissionStore();
+  const {
+    dataSource,
+    runs,
+    activeRunId,
+    runState,
+    actionPending,
+    selectRun,
+    triggerLiveSupplierDelay,
+  } = useMissionStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const visibleRuns = runs.slice(0, 6);
+
   const listContent = (
-    <div className="surface-panel w-64 p-2.5 space-y-2 shadow-lg">
+    <div className="surface-panel w-68 p-2.5 space-y-2 shadow-lg">
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
           <Radio className="w-3 h-3 text-[var(--accent)]" />
@@ -15,7 +25,7 @@ export function IncidentFeed() {
         </div>
         <div className="flex items-center gap-1.5">
           <span className="num text-[10px] px-1.5 py-0.5 rounded-[4px] border border-[var(--border)] text-[var(--muted)]">
-            demo data
+            {dataSource === "live" ? `${runs.length} runs` : dataSource}
           </span>
           <button
             type="button"
@@ -28,15 +38,31 @@ export function IncidentFeed() {
         </div>
       </div>
 
-      <div className="space-y-1">
-        {runs.map((run) => {
+      <button
+        type="button"
+        disabled={actionPending || runState === "running" || runState === "queued"}
+        onClick={() => {
+          void triggerLiveSupplierDelay();
+          setMobileOpen(false);
+        }}
+        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] hover:opacity-90 disabled:opacity-50"
+      >
+        <span className="flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          New Supplier Delay Run
+        </span>
+        <Play className="w-3 h-3 fill-current" />
+      </button>
+
+      <div className="space-y-1 max-h-64 overflow-y-auto">
+        {visibleRuns.map((run) => {
           const isCurrent = run.id === activeRunId;
           return (
             <button
               key={run.id}
               type="button"
               onClick={() => {
-                triggerScenario(run.scenarioId);
+                void selectRun(run.id);
                 setMobileOpen(false);
               }}
               className={[
@@ -48,13 +74,13 @@ export function IncidentFeed() {
             >
               <div className="min-w-0">
                 <div className="text-xs font-medium text-[var(--text)] truncate">{run.title}</div>
-                <div className="num text-[11px] text-[var(--muted)] mt-0.5">
-                  {run.id} · {run.category}
+                <div className="num text-[11px] text-[var(--muted)] mt-0.5 truncate">
+                  {run.id} · {run.status}
                 </div>
               </div>
               <Play
                 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                  isCurrent && runState === "running"
+                  isCurrent && (runState === "running" || runState === "queued")
                     ? "text-[var(--accent)]"
                     : "text-[var(--muted)]"
                 }`}
@@ -62,6 +88,11 @@ export function IncidentFeed() {
             </button>
           );
         })}
+        {visibleRuns.length === 0 && (
+          <div className="px-2 py-3 text-xs text-[var(--muted)]">
+            {dataSource === "offline" ? "Backend API offline." : "No runs recorded yet."}
+          </div>
+        )}
       </div>
     </div>
   );
