@@ -4,6 +4,7 @@ import {
   Background,
   BackgroundVariant,
   Controls,
+  MarkerType,
   ReactFlow,
   useReactFlow,
   type Edge,
@@ -191,17 +192,28 @@ export function MissionCanvas() {
       ["e-app-out", "approval", "outcome"],
     ];
 
-    return pairs.map(([id, source, target]) => ({
-      id,
-      source,
-      target,
-      type: "beam",
-      data: {
-        active: activeEdgeId === id,
-        visited: visitedEdgeIds.has(id),
-        dimmed: !visitedEdgeIds.has(id) && activeEdgeId !== id,
-      },
-    }));
+    return pairs.map(([id, source, target]) => {
+      const active = activeEdgeId === id;
+      const visited = visitedEdgeIds.has(id);
+      const markerColor = active ? "#D4FF3A" : visited ? "#8E8E93" : "#26262A";
+
+      return {
+        id,
+        source,
+        target,
+        type: "beam",
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 12,
+          height: 12,
+          color: markerColor,
+        },
+        data: {
+          active,
+          visited,
+        },
+      };
+    });
   }, [activeEdgeId, visitedEdgeIds]);
 
   return (
