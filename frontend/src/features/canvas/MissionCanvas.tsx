@@ -50,13 +50,12 @@ export function MissionCanvas() {
     activeNodeId,
     selectedNodeId,
     inspectorOpen,
-    approvedRunIds,
     selectNode,
   } = useMissionStore();
 
   const activeRun = runs.find((r) => r.id === activeRunId) || runs[0];
-  const isApproved = Boolean(approvedRunIds[activeRun.id]);
-  const isLive = runState === "running";
+  const isCompleted = activeRun?.status === "completed";
+  const isLive = runState === "running" || runState === "queued";
 
   const { visitedNodeIds, visitedEdgeIds, completedNodeIds } = useMemo(() => {
     const vNodes = new Set<string>(["intake"]);
@@ -69,14 +68,14 @@ export function MissionCanvas() {
       vEdges.add(msg.edgeId);
       cNodes.add(msg.fromNodeId);
     }
-    if (runState === "completed" || isApproved) {
+    if (runState === "completed" || isCompleted) {
       cNodes.add("approval");
       cNodes.add("outcome");
       vNodes.add("outcome");
       vEdges.add("e-app-out");
     }
     return { visitedNodeIds: vNodes, visitedEdgeIds: vEdges, completedNodeIds: cNodes };
-  }, [visibleMessages, runState, isApproved]);
+  }, [visibleMessages, runState, isCompleted]);
 
   const nodes: Node[] = useMemo(() => {
     const byId = Object.fromEntries(agents.map((a) => [a.id, a]));
@@ -94,9 +93,9 @@ export function MissionCanvas() {
         type: "agent",
         position: { x, y },
         data: {
-          label: a.name,
-          autonomyLevel: a.autonomyLevel,
-          trustScore: a.trustScore,
+          label: a?.name || id,
+          autonomyLevel: a?.autonomyLevel || "L2",
+          trustScore: a?.trustScore ?? 85.0,
           ...stateFlags(id),
         },
       };
@@ -109,8 +108,8 @@ export function MissionCanvas() {
         position: { x: 0, y: 200 },
         data: {
           title: "Intake",
-          subtitle: activeRun.title,
-          badge: activeRun.id,
+          subtitle: activeRun?.title || "Awaiting incident",
+          badge: activeRun?.id || "READY",
           ...stateFlags("intake"),
         },
       },
@@ -125,9 +124,9 @@ export function MissionCanvas() {
         type: "twin",
         position: { x: 960, y: 184 },
         data: {
-          beforeRisk: activeRun.simulation.beforeRisk,
-          afterRisk: activeRun.simulation.afterRisk,
-          costUsd: activeRun.simulation.costUsd,
+          beforeRisk: activeRun?.simulation?.beforeRisk ?? 72,
+          afterRisk: activeRun?.simulation?.afterRisk ?? 72,
+          costUsd: activeRun?.simulation?.costUsd ?? 0,
           isLive,
           ...stateFlags("twin"),
         },
@@ -137,9 +136,9 @@ export function MissionCanvas() {
         type: "gate",
         position: { x: 1265, y: 200 },
         data: {
-          verdict: activeRun.authority.verdict,
-          actingAgentName: activeRun.authority.actingAgentName,
-          agentLevel: activeRun.authority.agentLevel,
+          verdict: activeRun?.authority?.verdict || "PENDING",
+          actingAgentName: activeRun?.authority?.actingAgentName || "Agent",
+          agentLevel: activeRun?.authority?.agentLevel || "L2",
           ...stateFlags("gate"),
         },
       },
@@ -148,8 +147,10 @@ export function MissionCanvas() {
         type: "stage",
         position: { x: 1525, y: 200 },
         data: {
-          title: isApproved ? "Executed" : "Execute / Escalate",
-          subtitle: isApproved ? "PO approved" : activeRun.authority.verdict,
+          title: isCompleted ? "Executed" : "Execute / Escalate",
+          subtitle: isCompleted
+            ? "Outcome recorded"
+            : activeRun?.authority?.verdict || activeRun?.status || "Queued",
           ...stateFlags("approval"),
         },
       },
@@ -159,7 +160,7 @@ export function MissionCanvas() {
         position: { x: 1765, y: 200 },
         data: {
           title: "Outcome & Brief",
-          subtitle: activeRun.trustDelta,
+          subtitle: activeRun?.briefHeadline || "Pending completion",
           ...stateFlags("outcome"),
         },
       },
@@ -171,7 +172,7 @@ export function MissionCanvas() {
     selectedNodeId,
     completedNodeIds,
     visitedNodeIds,
-    isApproved,
+    isCompleted,
     isLive,
   ]);
 

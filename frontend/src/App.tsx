@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { MissionCanvas } from "./features/canvas/MissionCanvas";
+import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { BoardroomPage } from "./pages/BoardroomPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { RosterPage } from "./pages/RosterPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,46 +22,19 @@ export function App() {
         <AppShell>
           <Routes>
             <Route path="/" element={<MissionCanvas />} />
-            <Route
-              path="/boardroom"
-              element={
-                <PlaceholderPage
-                  title="Boardroom"
-                  milestone="Milestone 5 (next)"
-                  description="Streaming multi-agent debate and disagreement spectrum"
-                />
-              }
-            />
+            <Route path="/boardroom" element={<BoardroomPage />} />
             <Route
               path="/twin"
               element={
                 <PlaceholderPage
                   title="Twin Lab"
-                  milestone="Milestone 4 / 5"
+                  milestone="Slice 3"
                   description="Monte Carlo simulation charts and live what-if sliders"
                 />
               }
             />
-            <Route
-              path="/roster"
-              element={
-                <PlaceholderPage
-                  title="Agent Roster"
-                  milestone="Milestone 2 / 5"
-                  description="Autonomy levels (L0-L4), spending limits, and trust score history"
-                />
-              }
-            />
-            <Route
-              path="/approvals"
-              element={
-                <PlaceholderPage
-                  title="Approvals & Executive Brief"
-                  milestone="Milestone 5 / 8"
-                  description="Escalated authority gate decisions and one-click executive brief export"
-                />
-              }
-            />
+            <Route path="/roster" element={<RosterPage />} />
+            <Route path="/approvals" element={<ApprovalsPage />} />
             <Route
               path="/audit"
               element={

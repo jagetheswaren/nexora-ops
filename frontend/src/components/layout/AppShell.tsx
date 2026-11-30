@@ -33,15 +33,22 @@ const MENU_ITEMS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const {
-    activeRunId,
+    dataSource,
+    wsConnected,
     runState,
     commandOpen,
     commandQuery,
+    actionPending,
     setCommandOpen,
     setCommandQuery,
-    triggerScenario,
+    loadWorkspace,
+    triggerLiveSupplierDelay,
     runCommandInput,
   } = useMissionStore();
+
+  useEffect(() => {
+    void loadWorkspace();
+  }, [loadWorkspace]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [commandResult, setCommandResult] = useState<string | null>(null);
@@ -107,16 +114,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="num">{health?.database_connected ? "live" : "offline"}</span>
           </span>
 
-          <span className="hidden sm:inline num text-[11px] text-[var(--muted)]">demo data</span>
+          <span className="hidden sm:inline num text-[11px] text-[var(--muted)]">
+            {wsConnected ? "live ws" : dataSource === "live" ? "live db" : dataSource}
+          </span>
 
           <button
             type="button"
-            onClick={() => triggerScenario(activeRunId)}
-            disabled={runState === "running"}
+            onClick={() => void triggerLiveSupplierDelay()}
+            disabled={actionPending || runState === "running" || runState === "queued"}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-[4px] bg-[var(--accent)] text-[#0B0B0C] hover:opacity-90 disabled:opacity-60"
           >
             <Play className="w-3 h-3 fill-current" />
-            <span>{runState === "running" ? "Running" : "Run"}</span>
+            <span>{runState === "running" || runState === "queued" ? "Running" : "Run"}</span>
           </button>
 
           <div className="relative">
