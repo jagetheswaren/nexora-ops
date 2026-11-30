@@ -1,13 +1,6 @@
 # NEXORA OPS Development Progress
 
-## Milestone 1: Project Foundation & Skeleton (Completed)
-- [x] Workspace inspection and runtime version verification
-- [x] `CONVENTIONS.md`, `.gitignore`, `LICENSE`, `.nvmrc`, `.env.example`
-- [x] `docker-compose.yml`, `README.md`, `/docs` directory tree
-- [x] Git initialization (`main` + `feat/m1-foundation` commits)
-- [x] Backend skeleton (`/health`, `/docs`, SQLite fallback, `ruff` + `pytest` passing)
-- [x] Frontend skeleton (`src/styles/tokens.css`, Vite + React 18 shell, live `/health` integration, `eslint` + `vite build` passing)
-- [x] GitHub Actions CI workflow (`.github/workflows/ci.yml`)
-
-## Next: Milestone 2 — Database Models, Migrations, and Seed Data
-Awaiting user approval before starting Milestone 2.
+- **Milestone 1 (Foundation)**: Completed (`main`)
+- **Canvas Shell & Edge Polish**: Completed (`main`)
+- **Milestone 2 (Real Data Layer & Trust Engine)**: Completed (`feat/m2-data-layer` -> `main`)
+- **Milestone 3 (AI Gateway)**: Blocked on missing LLM API key or local Ollama install (see `STATUS.md`)
