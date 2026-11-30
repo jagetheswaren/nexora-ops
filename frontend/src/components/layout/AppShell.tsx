@@ -1,153 +1,229 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
-import { useUiStore } from "../../stores/uiStore";
-import { SidebarNav } from "./SidebarNav";
+import { NavLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  CheckSquare,
+  FlaskConical,
+  Menu,
+  MessageSquare,
+  Play,
+  Search,
+  Settings,
+  Users,
+  Workflow,
+  X,
+} from "lucide-react";
+import { fetchHealth } from "../../services/api";
+import { useMissionStore } from "../../stores/missionStore";
+
+const DOCK_ITEMS = [
+  { to: "/", label: "Canvas", icon: Workflow },
+  { to: "/boardroom", label: "Boardroom", icon: MessageSquare },
+  { to: "/twin", label: "Twin Lab", icon: FlaskConical },
+  { to: "/roster", label: "Roster", icon: Users },
+  { to: "/approvals", label: "Approvals", icon: CheckSquare },
+];
+
+const MENU_ITEMS = [
+  { to: "/audit", label: "Audit Log" },
+  { to: "/integrations", label: "Integrations" },
+  { to: "/settings", label: "Settings" },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { sidebarCollapsed, toggleSidebar, commandPaletteOpen, setCommandPaletteOpen } =
-    useUiStore();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const {
+    activeRunId,
+    runState,
+    commandOpen,
+    commandQuery,
+    setCommandOpen,
+    setCommandQuery,
+    triggerScenario,
+    runCommandInput,
+  } = useMissionStore();
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [commandResult, setCommandResult] = useState<string | null>(null);
+
+  const { data: health } = useQuery({
+    queryKey: ["health"],
+    queryFn: fetchHealth,
+    retry: 1,
+    refetchInterval: 30000,
+  });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setCommandPaletteOpen(!commandPaletteOpen);
+        setCommandOpen(!commandOpen);
       }
       if (event.key === "Escape") {
-        setCommandPaletteOpen(false);
-        setMobileMenuOpen(false);
+        setCommandOpen(false);
+        setMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [commandPaletteOpen, setCommandPaletteOpen]);
+  }, [commandOpen, setCommandOpen]);
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--text)] overflow-x-hidden">
-      <aside
-        className={[
-          "hidden md:flex shrink-0 border-r border-[var(--border)] bg-[var(--surface)] flex-col transition-[width] duration-150",
-          sidebarCollapsed ? "w-14" : "w-56",
-        ].join(" ")}
-      >
-        <div className="h-12 px-3 border-b border-[var(--border)] flex items-center justify-between">
-          {!sidebarCollapsed && (
-            <span className="text-sm font-semibold tracking-tight text-[var(--text)]">
-              NEXORA OPS
+    <div className="h-screen w-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden">
+      <header className="h-12 px-3 sm:px-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-2 shrink-0 z-30">
+        <div className="flex items-center gap-3 min-w-0">
+          <NavLink to="/" className="flex items-center gap-2 shrink-0">
+            <span
+              className={`w-2.5 h-2.5 rounded-[2px] transition-colors ${
+                runState === "running" ? "bg-[var(--accent)]" : "bg-[var(--text)]"
+              }`}
+            />
+            <span className="font-display text-sm font-bold tracking-tight text-[var(--text)]">
+              NEXORA
             </span>
-          )}
+          </NavLink>
+
           <button
             type="button"
-            onClick={toggleSidebar}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="p-1.5 rounded-[4px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]"
+            onClick={() => setCommandOpen(true)}
+            className="flex items-center gap-2 px-2.5 py-1 text-xs text-[var(--muted)] bg-[var(--bg)] border border-[var(--border)] rounded-[4px] hover:border-[var(--border-strong)] min-w-0 max-w-xs"
           >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-            ) : (
-              <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-            )}
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Ask or command...</span>
+            <kbd className="hidden sm:inline num text-[10px] px-1 rounded-[4px] border border-[var(--border)] shrink-0">
+              Ctrl K
+            </kbd>
           </button>
         </div>
 
-        <SidebarNav collapsed={sidebarCollapsed} />
-
-        {!sidebarCollapsed && (
-          <div className="px-3 py-2.5 border-t border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
-            <span>Acme Corp</span>
-            <span className="num text-[11px]">v0.1.0</span>
-          </div>
-        )}
-      </aside>
-
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 md:hidden flex"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <aside
-            className="w-60 h-full bg-[var(--surface)] border-r border-[var(--border)] flex flex-col"
-            onClick={(event) => event.stopPropagation()}
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)] px-2 py-0.5 rounded-[4px] border border-[var(--border)]"
+            title={health ? `${health.database} · ${health.ai_provider}` : "Checking backend"}
           >
-            <div className="h-12 px-3 border-b border-[var(--border)] flex items-center justify-between">
-              <span className="text-sm font-semibold tracking-tight">NEXORA OPS</span>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="p-1.5 rounded-[4px] text-[var(--text-muted)] hover:text-[var(--text)]"
-              >
-                <X className="w-4 h-4" strokeWidth={1.75} />
-              </button>
-            </div>
-            <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
-            <div className="px-3 py-2.5 border-t border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
-              <span>Acme Corp</span>
-              <span className="num text-[11px]">v0.1.0</span>
-            </div>
-          </aside>
+            <Activity
+              className={`w-3 h-3 ${health?.database_connected ? "text-[var(--success)]" : "text-[var(--warning)]"}`}
+            />
+            <span className="num">{health?.database_connected ? "live" : "offline"}</span>
+          </span>
+
+          <span className="hidden sm:inline num text-[11px] text-[var(--muted)]">demo data</span>
+
+          <button
+            type="button"
+            onClick={() => triggerScenario(activeRunId)}
+            disabled={runState === "running"}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-[4px] bg-[var(--accent)] text-[#0B0B0C] hover:opacity-90 disabled:opacity-60"
+          >
+            <Play className="w-3 h-3 fill-current" />
+            <span>{runState === "running" ? "Running" : "Run"}</span>
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Open system menu"
+              className="p-1.5 rounded-[4px] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-1.5 w-44 surface-panel py-1 shadow-xl z-40">
+                <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
+                  <Settings className="w-3 h-3" /> System
+                </div>
+                {MENU_ITEMS.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3 py-1.5 text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </header>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-12 px-3 md:px-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="md:hidden p-1.5 rounded-[4px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] shrink-0"
+      <main className="flex-1 min-h-0 relative">{children}</main>
+
+      <nav
+        aria-label="Mission Control dock"
+        className="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-16px)] sm:w-auto surface-panel px-1 py-1 flex items-center justify-between sm:justify-start gap-0.5 sm:gap-1 shadow-xl"
+      >
+        {DOCK_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              className={({ isActive }) =>
+                [
+                  "inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors",
+                  isActive
+                    ? "bg-[var(--surface-2)] text-[var(--accent)] border border-[var(--border-strong)]"
+                    : "text-[var(--muted)] hover:text-[var(--text)]",
+                ].join(" ")
+              }
             >
-              <Menu className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCommandPaletteOpen(true)}
-              className="flex items-center gap-2 px-2.5 py-1 text-xs text-[var(--text-muted)] bg-[var(--surface-2)] border border-[var(--border)] rounded-[4px] hover:border-[var(--border-strong)] min-w-0"
-            >
-              <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Search commands or runs...</span>
-              <kbd className="hidden sm:inline num text-[11px] px-1 rounded-[4px] border border-[var(--border)] shrink-0">
-                Ctrl K
-              </kbd>
-            </button>
-          </div>
+              <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
 
-          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[var(--success)] shrink-0" />
-              demo mode
-            </span>
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto min-w-0">{children}</main>
-      </div>
-
-      {commandPaletteOpen && (
+      {commandOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-24 px-4"
-          onClick={() => setCommandPaletteOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 flex items-start justify-center pt-24 px-4"
+          onClick={() => setCommandOpen(false)}
         >
-          <div
-            className="panel w-full max-w-lg p-4 space-y-2"
-            onClick={(event) => event.stopPropagation()}
+          <form
+            className="surface-panel w-full max-w-lg p-3 space-y-2.5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCommandResult(runCommandInput(commandQuery));
+            }}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-              <span className="text-xs font-medium text-[var(--text)]">Command Palette</span>
+            <div className="flex items-center gap-2 border-b border-[var(--border)] pb-2">
+              <Search className="w-4 h-4 text-[var(--accent)]" />
+              <input
+                autoFocus
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="Try: 'run supplier delay', 'run ticket spike', or 'why did finance object?'"
+                className="flex-1 bg-transparent text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none"
+              />
               <button
-                type="button"
-                onClick={() => setCommandPaletteOpen(false)}
-                className="text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
+                type="submit"
+                className="px-2 py-1 text-[11px] font-semibold rounded-[4px] bg-[var(--accent)] text-[#0B0B0C]"
               >
-                Esc
+                Execute
               </button>
             </div>
-            <p className="text-xs text-[var(--text-muted)] py-3">
-              Global run search and quick navigation will activate when workflow records are seeded in Milestone 2.
-            </p>
-          </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {["run supplier delay", "run ticket spike", "why did finance object?"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setCommandResult(runCommandInput(preset))}
+                  className="px-2 py-1 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--text)]"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            {commandResult && (
+              <div className="text-[11px] num text-[var(--success)]">{commandResult}</div>
+            )}
+          </form>
         </div>
       )}
     </div>

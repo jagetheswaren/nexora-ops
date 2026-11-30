@@ -2,7 +2,9 @@
 
 ## 1. Product Identity & Stack
 - **Product Name**: `NEXORA OPS` (use consistently across repo, UI, logs, and docs).
-- **Frontend**: Vite, React 18, TypeScript (strict), React Router, TanStack Query, Zustand, Tailwind CSS, Lucide icons, `@xyflow/react`, Recharts, `motion`.
+- **Frontend**: Vite, React 18, TypeScript (strict), React Router, TanStack Query, Zustand, Tailwind CSS, Lucide icons, `@xyflow/react`, `motion`, Recharts.
+- **Typography & Theme**: `Geist` (body), `Geist Mono` (IDs, numbers, code), `Bricolage Grotesque` (headings & key figures); tokens in `frontend/src/styles/tokens.css` (`#0B0B0C` base, `#D4FF3A` signal lime).
+- **Navigation Layout**: Mission Control canvas-first shell — slim top bar (`Ctrl+K`, `/health`, top-right menu for `Audit`, `Integrations`, `Settings`) and 5-view bottom dock (`Canvas`, `Boardroom`, `Twin Lab`, `Roster`, `Approvals`), no left sidebar.
 - **Backend**: Python 3.11+, FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, LangGraph, PostgreSQL (primary) with automatic SQLite fallback (`sqlite:///./nexora.db`).
 
 ## 2. File & Function Size
