@@ -17,7 +17,7 @@ class LLMCall(Base):
     risk_tier: Mapped[str] = mapped_column(String(16), nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     replayed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="ok")
