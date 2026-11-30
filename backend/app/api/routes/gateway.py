@@ -4,9 +4,11 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.database.connection import DbSession
 from app.gateway.firewall import scan_untrusted_text
-from app.gateway.providers import ProviderUnavailableError
+from app.gateway.pricing import MODEL_PRICING
+from app.gateway.providers import ProviderUnavailableError, build_provider
 from app.gateway.router import invoke_structured_llm
 from app.models import LLMCall
 
@@ -24,7 +26,7 @@ class LLMCallOut(BaseModel):
     risk_tier: str
     input_tokens: int
     output_tokens: int
-    cost_usd: float
+    cost_usd: float | None
     latency_ms: int
     replayed: bool
     status: str
@@ -57,6 +59,28 @@ class GatewayTestCallRequest(BaseModel):
 class GatewayTestCallResponse(BaseModel):
     result: GatewayProbeSchema
     call: LLMCallOut
+
+
+@router.get("/models")
+def list_available_models() -> dict[str, object]:
+    settings = get_settings()
+    discovered: dict[str, list[str] | str] = {}
+    for name in settings.fallback_provider_list:
+        try:
+            discovered[name] = build_provider(name, settings).list_models()
+        except ProviderUnavailableError as exc:
+            discovered[name] = str(exc)
+
+    pricing = {
+        model: {
+            "input_per_1m": p.input_per_1m,
+            "output_per_1m": p.output_per_1m,
+            "source_url": p.source_url,
+            "checked_date": p.checked_date,
+        }
+        for model, p in MODEL_PRICING.items()
+    }
+    return {"providers": discovered, "pricing": pricing}
 
 
 @router.get("/calls", response_model=list[LLMCallOut])

@@ -7,36 +7,35 @@
 
 ### Canvas UI Shell (Frontend M5 Base) — DONE
 - Mission Control canvas (`#0B0B0C` + `#D4FF3A`), 5-view bottom dock, `1px` smoothstep edges, replay scrubber, Inspector timeline.
-- Currently connected to `/health`; scenario timeline reads `seedScenarios.ts` (`demo data`) until M6 wires the real API/WebSocket.
+- Connected to `/health`; scenario timeline reads `seedScenarios.ts` (`demo data`) until M6 wires the real API/WebSocket.
 
 ### M2: Real Data Layer (Extended Seed + Trust Engine) — DONE
-- **Evidence**:
-  - `python -m app.seed` output: `{'agents': 6, 'suppliers': 8, 'inventory': 40, 'orders': 12, 'budgets': 5, 'tickets': 60, 'employees': 25, 'incidents': 30, 'runs': 30, 'shadow_decisions': 60, 'precedents': 15, 'policies': 3, 'integrations': 3}`.
-  - Boundary agents: `procurement` (`19` runs, `18` approved — 1 run from promotion) and `support` (`28` runs, `26` approved — promotion proposal verified).
-  - `test_trust_engine.py` and `test_api_m2.py` passing.
+- `python -m app.seed` row counts: `agents: 6`, `suppliers: 8`, `inventory: 40`, `orders: 12`, `budgets: 5`, `tickets: 60`, `employees: 25`, `incidents: 30`, `runs: 30`, `shadow_decisions: 60`, `precedents: 15`, `policies: 3`, `integrations: 3`.
+- Promotion boundary verified (`procurement` 19/20, `support` 28/26).
 
-### M3: AI Gateway (`backend/app/gateway/`) — IMPLEMENTATION COMPLETE; LIVE CALL BLOCKED ON CREDENTIAL
-- **Implemented & Verified Offline**:
-  - Provider adapters: `GeminiProvider` (`google-genai==3.6.1`, `gemini-2.5-flash` / `gemini-2.5-pro`), `AnthropicProvider` (`anthropic==2.14.0`, `claude-haiku-5-5` / `claude-sonnet-5-5`), `OllamaProvider` (`ollama==0.6.3`, `qwen2.5:3b` / `qwen2.5:7b`) with ordered fallback (`AI_FALLBACK_ORDER=gemini,ollama,anthropic`).
-  - Model router + `llm_calls` DB migration (`aa37af29682e_add_llm_calls_table.py`) logging tokens & USD cost.
-  - Structured output Pydantic validation with 1 retry and loud `StructuredOutputError`.
-  - Tool registry enforcing `L0`–`L4` permissions (write tools physically denied below `L2`).
-  - Record/replay fixtures (`backend/app/gateway/recorder.py`) for deterministic offline tests.
-  - Input prompt-injection firewall (`backend/app/gateway/firewall.py`).
-  - MCP 2.3.0 stdio client (`mcp_client.py`) connected to local `mcp_ops_server.py` behind the tool registry.
-- **What is Real vs. Offline Fixture**:
-  - MCP client-server call (`get_inventory`), DB writes, firewall, tool registry, and `503` provider failure handling are 100% real.
-  - LLM structured output tests replay a recorded fixture (`use_replay_fixture=True`) or sequence test adapter until a live API key or Ollama is provided.
+### M3: AI Gateway — HARDENING COMPLETE; LIVE CALL BLOCKED ON MISSING KEY / OLLAMA
+- **Dynamic Model Discovery**: `list_models()` implemented on `GeminiProvider`, `AnthropicProvider`, and `OllamaProvider` (exposed at `GET /api/v1/gateway/models`), avoiding stale hardcoded model lists.
+- **Sourced Pricing (`backend/app/gateway/pricing.py`, verified `2026-11-30`)**:
+  - Gemini (`https://ai.google.dev/pricing`): `gemini-3.8-flash` (`$0.75 / $3.75` per 1M), `gemini-4-hydrogen` (`$1.50 / $7.50`), `gemini-4-neon` (`$3.00 / $15.00`), `gemini-3.1-pro` (`$2.00 / $12.00`).
+  - Anthropic (`https://www.anthropic.com/pricing`): `claude-haiku-5-5` (`$0.10 / $0.50`), `claude-sonnet-5-5` (`$2.00 / $10.00`).
+  - Ollama (`local://ollama`): `qwen2.5:3b`, `qwen2.5:7b` (`$0.00`).
+  - Unknown models log `cost_usd = NULL` (Alembic migration `4b58cac1cd53`).
+- **Rate-Limit Backoff, Fallback & Secret Redaction**: Serialized queue + exponential backoff on HTTP 429 / quota errors before falling back to Ollama; secret redaction verified by `test_rate_limit_backoff_ollama_fallback_and_secret_redaction`.
+- **Tests**: `ruff check app tests` (`All checks passed!`) and `pytest -v` (`15 passed`).
 
 ---
 
-## BLOCKERS (Action Required to Complete M3 Live LLM Call & Continue M4–M9)
+## BLOCKERS (User Action Required)
 
-1. **Missing LLM Credential / Local Ollama (Blocks M3 live LLM verification)**:
-   - DNS check `nslookup oauth2.googleapis.com` and `nslookup generativelanguage.googleapis.com` **succeeded** via `8.8.8.8`.
-   - However, `backend/.env` does not exist and neither `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, nor a running `ollama` install was found.
-   - **To unblock Gemini (Recommended free tier)**: Create `backend/.env` with `GEMINI_API_KEY=your_key` and `AI_PROVIDER=gemini`.
-   - **To unblock Ollama (Offline fallback, fits 4 GB VRAM)**: Install Ollama and run `ollama pull qwen2.5:3b` (recommended reliable JSON model for 4 GB VRAM; or `qwen2.5:7b` if quantized/offloaded), then set `AI_PROVIDER=ollama`.
-   - **To unblock Anthropic**: Add `ANTHROPIC_API_KEY=your_key` to `backend/.env` and set `AI_PROVIDER=anthropic`.
-2. **External Integration Credentials (M7, optional)**:
-   - Slack, Google Sheets/Gmail, and GitHub OAuth credentials remain unconfigured (`not_configured`).
+1. **Missing `backend/.env` & `GEMINI_API_KEY` / Ollama (Blocks live M3 LLM call & M4–M9)**:
+   - Verified `Test-Path "backend\.env"` is `False` and `where.exe ollama` returned not found.
+   - **Action**:
+     1) Create `backend/.env` (copy `.env.example`), set `AI_PROVIDER=gemini` and `GEMINI_API_KEY=<your-key>`.
+     2) Optionally install Ollama (`winget install Ollama.Ollama`) and run `ollama pull qwen2.5:3b` for offline fallback.
+2. **GitHub Remote Not Configured Yet (`git remote -v` is empty)**:
+   - All commits are currently local on `main`.
+   - **Action**: Create an empty repo on GitHub and run:
+     ```powershell
+     git remote add origin https://github.com/<YOUR_USERNAME>/NEXORA-OPS.git
+     git push -u origin main
+     ```
