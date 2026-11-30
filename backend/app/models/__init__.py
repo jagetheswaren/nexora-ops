@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.company import Budget, Employee, InventoryItem, PurchaseOrder, Supplier, Ticket
+from app.models.gateway import LLMCall
 from app.models.governance import (
     AuditLog,
     Integration,
@@ -28,6 +29,7 @@ __all__ = [
     "Incident",
     "Integration",
     "InventoryItem",
+    "LLMCall",
     "Playbook",
     "Policy",
     "Precedent",

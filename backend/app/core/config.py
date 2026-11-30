@@ -12,7 +12,14 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./nexora.db"
     sqlite_fallback_url: str = "sqlite:///./nexora.db"
-    ai_provider: str = "demo"
+    ai_provider: str = "gemini"
+    ai_fallback_order: str = "gemini,ollama,anthropic"
+    gemini_api_key: str = ""
+    anthropic_api_key: str = ""
+    openai_api_key: str = ""
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model_fast: str = "qwen2.5:3b"
+    ollama_model_strong: str = "qwen2.5:7b"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     model_config = SettingsConfigDict(
@@ -24,6 +31,12 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def fallback_provider_list(self) -> list[str]:
+        items = [p.strip().lower() for p in self.ai_fallback_order.split(",") if p.strip()]
+        primary = self.ai_provider.strip().lower()
+        return [primary, *[p for p in items if p != primary]]
 
 
 @lru_cache

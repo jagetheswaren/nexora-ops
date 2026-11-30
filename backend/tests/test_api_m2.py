@@ -18,7 +18,10 @@ def _build_client(tmp_path: Path) -> TestClient:
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
     with TestingSession() as db:
-        seed_all(db)
+        counts = seed_all(db)
+        assert counts["runs"] == 30
+        assert counts["shadow_decisions"] == 60
+        assert counts["precedents"] == 15
 
     def override_get_db() -> Generator[Session, None, None]:
         db = TestingSession()
@@ -56,12 +59,23 @@ def test_m2_endpoints_and_trust_workflow(tmp_path: Path) -> None:
         )
         assert inc_res.status_code == 201
 
+        eval_support = client.post(
+            "/api/v1/agents/support/trust-evaluate",
+            json={"prediction_error": 2.0, "outcome_ok": True, "human_override": False},
+        )
+        assert eval_support.status_code == 200
+        assert eval_support.json()["promotion_proposed"] is True
+
         eval_res = client.post(
             "/api/v1/agents/procurement/trust-evaluate",
             json={"prediction_error": 2.0, "outcome_ok": True, "human_override": False},
         )
         assert eval_res.status_code == 200
         assert eval_res.json()["promotion_proposed"] is True
+
+        runs_res = client.get("/api/v1/runs")
+        assert runs_res.status_code == 200
+        assert len(runs_res.json()) == 30
 
         promote_res = client.post(
             "/api/v1/agents/procurement/promote",
