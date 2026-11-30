@@ -33,10 +33,21 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
+    def effective_ai_provider(self) -> str:
+        """Use Gemini when GEMINI_API_KEY is non-empty; otherwise fall back to local Ollama."""
+        return "gemini" if self.gemini_api_key.strip() else "ollama"
+
+    @property
     def fallback_provider_list(self) -> list[str]:
         items = [p.strip().lower() for p in self.ai_fallback_order.split(",") if p.strip()]
-        primary = self.ai_provider.strip().lower()
-        return [primary, *[p for p in items if p != primary]]
+        primary = self.effective_ai_provider
+        ordered = [primary]
+        if primary == "gemini" and "ollama" not in ordered:
+            ordered.append("ollama")
+        for p in items:
+            if p not in ordered:
+                ordered.append(p)
+        return ordered
 
 
 @lru_cache

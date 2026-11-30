@@ -1,3 +1,6 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,11 +14,27 @@ from app.core.config import configure_logging, get_settings
 
 settings = get_settings()
 configure_logging(settings.log_level)
+logger = logging.getLogger("nexora.startup")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    current = get_settings()
+    gemini_len = len(current.gemini_api_key.strip())
+    logger.info(
+        "AI gateway startup check: GEMINI_API_KEY length=%d -> primary=%s, chain=%s",
+        gemini_len,
+        current.effective_ai_provider,
+        ",".join(current.fallback_provider_list),
+    )
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Autonomous Enterprise Operations Platform API",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

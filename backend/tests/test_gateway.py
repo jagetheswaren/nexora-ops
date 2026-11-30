@@ -217,7 +217,14 @@ def test_rate_limit_backoff_ollama_fallback_and_secret_redaction(
         assert fake_key not in caplog.text
 
 
-def test_gateway_returns_503_without_credentials(tmp_path: Path) -> None:
+def test_gateway_returns_503_without_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    get_settings.cache_clear()
+
     engine = create_engine(
         f"sqlite:///{tmp_path / 'gw_api.db'}",
         connect_args={"check_same_thread": False},
@@ -243,6 +250,7 @@ def test_gateway_returns_503_without_credentials(tmp_path: Path) -> None:
         assert bad.status_code == 400
     finally:
         app.dependency_overrides.clear()
+        get_settings.cache_clear()
 
 
 def test_mcp_client_behind_tool_registry() -> None:
