@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Cpu, MessageSquare, ShieldAlert } from "lucide-react";
-import { fetchLLMCalls } from "../services/api";
+import { AlertTriangle, CheckCircle2, Cpu, Download, MessageSquare, ShieldAlert } from "lucide-react";
+import { downloadExecutiveBrief, fetchLLMCalls } from "../services/api";
 import { useMissionStore } from "../stores/missionStore";
 
 const FILTER_TABS = [
@@ -59,6 +59,17 @@ export function BoardroomPage() {
               </option>
             ))}
           </select>
+
+          {activeRun && (
+            <button
+              type="button"
+              onClick={() => void downloadExecutiveBrief(activeRun.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] border border-[var(--border)] text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Brief
+            </button>
+          )}
 
           <button
             type="button"

@@ -3,9 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { MissionCanvas } from "./features/canvas/MissionCanvas";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { AuditLogPage } from "./pages/AuditLogPage";
 import { BoardroomPage } from "./pages/BoardroomPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { RosterPage } from "./pages/RosterPage";
+import { TwinLabPage } from "./pages/TwinLabPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,28 +25,10 @@ export function App() {
           <Routes>
             <Route path="/" element={<MissionCanvas />} />
             <Route path="/boardroom" element={<BoardroomPage />} />
-            <Route
-              path="/twin"
-              element={
-                <PlaceholderPage
-                  title="Twin Lab"
-                  milestone="Slice 3"
-                  description="Monte Carlo simulation charts and live what-if sliders"
-                />
-              }
-            />
+            <Route path="/twin" element={<TwinLabPage />} />
             <Route path="/roster" element={<RosterPage />} />
             <Route path="/approvals" element={<ApprovalsPage />} />
-            <Route
-              path="/audit"
-              element={
-                <PlaceholderPage
-                  title="Audit Log"
-                  milestone="Milestone 2 / 4"
-                  description="Immutable ledger of promotions, demotions, overrides, and executions"
-                />
-              }
-            />
+            <Route path="/audit" element={<AuditLogPage />} />
             <Route
               path="/integrations"
               element={

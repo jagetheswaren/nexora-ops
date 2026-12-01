@@ -237,6 +237,81 @@ export function startSupplierDelayRun(payload?: {
   });
 }
 
+export function startTicketSpikeRun(payload?: {
+  spike_multiplier?: number;
+  title?: string;
+  summary?: string;
+}): Promise<{ run_id: string; incident_id: string; status: string }> {
+  return requestJson("/api/v1/scenarios/ticket-spike/start", {
+    method: "POST",
+    body: JSON.stringify(payload || {}),
+  });
+}
+
+export interface TwinWhatIfPayload {
+  scenario: "supplier_delay" | "ticket_spike";
+  on_hand?: number;
+  avg_daily_demand?: number;
+  delay_days?: number;
+  expedite_qty?: number;
+  proposed_cost_usd?: number;
+  open_tickets?: number;
+  spike_multiplier?: number;
+  staff_assigned?: number;
+  shift_hours?: number;
+  overtime_cost_usd?: number;
+  remaining_budget_usd?: number;
+}
+
+export interface TwinWhatIfResult {
+  scenario: string;
+  before_risk: number;
+  after_risk: number;
+  cost_usd: number;
+  cost_delta_pct: number;
+  days_of_stock_before: number;
+  days_of_stock_after: number;
+  stockout_before_pct: number;
+  stockout_after_pct: number;
+  confidence: number;
+}
+
+export function runTwinWhatIf(payload: TwinWhatIfPayload): Promise<TwinWhatIfResult> {
+  return requestJson("/api/v1/twin/what-if", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface AuditLogItem {
+  id: string;
+  actor_type: string;
+  actor_id: string;
+  action: string;
+  resource_type: string;
+  resource_id: string;
+  detail_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export function fetchAuditLogs(limit = 100): Promise<AuditLogItem[]> {
+  return requestJson(`/api/v1/audit-logs?limit=${limit}`);
+}
+
+export async function downloadExecutiveBrief(runId: string): Promise<string> {
+  const data = await requestJson<{ run_id: string; markdown: string }>(
+    `/api/v1/runs/${encodeURIComponent(runId)}/brief`,
+  );
+  const blob = new Blob([data.markdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${runId}-executive-brief.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return data.markdown;
+}
+
 export function approveRun(
   runId: string,
   decidedBy = "ops.manager",

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CheckCircle2, FileCheck2, ShieldAlert, XCircle } from "lucide-react";
-import { approveRun, rejectRun } from "../services/api";
+import { CheckCircle2, Download, FileCheck2, ShieldAlert, XCircle } from "lucide-react";
+import { approveRun, downloadExecutiveBrief, rejectRun } from "../services/api";
 import { useMissionStore } from "../stores/missionStore";
 
 export function ApprovalsPage() {
@@ -110,9 +110,19 @@ export function ApprovalsPage() {
                   </h2>
                   <p className="text-xs text-[var(--muted)] mt-1">{selected.incidentSummary}</p>
                 </div>
-                <span className="num text-xs px-2 py-1 rounded-[4px] border border-[var(--border)]">
-                  {selected.status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void downloadExecutiveBrief(selected.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[var(--border)] text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
+                  >
+                    <Download className="w-3 h-3" />
+                    Export Brief (.md)
+                  </button>
+                  <span className="num text-xs px-2 py-1 rounded-[4px] border border-[var(--border)]">
+                    {selected.status}
+                  </span>
+                </div>
               </div>
 
               {selected.simulation && (

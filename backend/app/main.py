@@ -10,6 +10,7 @@ from app.api.routes.governance import router as governance_router
 from app.api.routes.health import router as health_router
 from app.api.routes.operations import router as operations_router
 from app.api.routes.slice1 import router as slice1_router
+from app.api.routes.slice3 import router as slice3_router
 from app.core.config import configure_logging, get_settings
 
 settings = get_settings()
@@ -51,3 +52,4 @@ app.include_router(operations_router)
 app.include_router(governance_router)
 app.include_router(gateway_router)
 app.include_router(slice1_router)
+app.include_router(slice3_router)
