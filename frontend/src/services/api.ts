@@ -312,6 +312,41 @@ export async function downloadExecutiveBrief(runId: string): Promise<string> {
   return data.markdown;
 }
 
+export interface IntegrationStatusSummary {
+  slack: { configured: boolean; status: string };
+  gemini: { configured: boolean; status: string };
+  ollama: { configured: boolean; base_url: string; status: string };
+  admin_auth: { configured: boolean; status: string };
+}
+
+export function fetchIntegrationsStatus(): Promise<IntegrationStatusSummary> {
+  return requestJson("/api/v1/integrations/status");
+}
+
+export function sendSlackNotification(payload: {
+  title: string;
+  summary: string;
+  run_id?: string;
+}): Promise<{ configured: boolean; status: string; detail?: string; http_status?: number }> {
+  return requestJson("/api/v1/integrations/slack/notify", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function verifyAdminPassword(
+  password: string,
+): Promise<{ configured: boolean; verified: boolean; mode: string }> {
+  return requestJson("/api/v1/auth/verify", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function getOrdersCsvUrl(): string {
+  return `${API_BASE}/api/v1/orders/export.csv`;
+}
+
 export function approveRun(
   runId: string,
   decidedBy = "ops.manager",

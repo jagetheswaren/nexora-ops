@@ -8,6 +8,7 @@
 5. **Cancelled 3.5-hour Ollama download stall & progressed Slice 2–4**: Cancelled `OllamaSetup.exe` (1.81 GB) download after measuring `146.1 KB/s` (`3h32m ETA`), logged it as a blocker, and continued shipping Slices 2–4 without stalling.
 6. **Added `:5174` to default CORS origins (`config.py`, `.env.example`)**: Port `5173` was occupied by an existing Vite process during local browser verification, so allowing `5174` ensures Vite fallback ports work seamlessly without killing unrelated dev processes.
 7. **Extracted shared workflow outcome/gate helpers (`backend/app/workflow/common.py`)**: Unified `record_step`, `finalize_outcome`, and `apply_gate_and_finish` across both `supplier-delay` and `ticket-spike` workflows to avoid logic duplication.
+8. **Optional `ADMIN_PASSWORD` enforcement (`backend/app/api/routes/slice4.py`)**: Enforces `hmac.compare_digest` (`401` on mismatch) whenever `ADMIN_PASSWORD` is configured in `.env`, while allowing `open_local` mode when unset (`not_configured`).
 
 ---
 
@@ -24,29 +25,50 @@
 
 ### M3: AI Gateway — OFFLINE HARDENING COMPLETE; LIVE MODEL CALL BLOCKED
 - **Pricing Correction (`backend/app/gateway/pricing.py`)**: Cloud models return `None` (`cost_usd = NULL` in DB) until verified from live responses or official docs; only local Ollama (`qwen2.5:3b`, `qwen2.5:7b` at `$0.00`) is priced.
-- **Verification**: `ruff check app tests` (`All checks passed!`) and `pytest -v` (`18 passed in 15.66s`).
 
 ### Fast Track Slice 1 (`supplier-delay` Backend E2E) — STRUCTURALLY DONE; LIVE LLM BLOCKED
 - `OrchestratorAgent`, `ProcurementAgent`, `FinanceAgent`, `CriticAgent`, `simulate_supplier_delay`, `evaluate_authority_gate`, `execute_supplier_delay_run`, `decide_waiting_run`, and `/ws/runs/{run_id}` + `/ws/live` merged to `main`.
 
 ### Fast Track Slice 2 (Frontend on Real API) — DONE (PR #1 Merged)
-- Wired Canvas, Incident Feed, Inspector Drawer, Timeline Scrubber, **Boardroom** (`/boardroom`), **Approvals** (`/approvals`), and **Roster** (`/roster`) to FastAPI + WebSocket.
-- **Verification**: `npm run lint` (`0` errors), `npm run build` (`3.25s`), Chrome 1440×900 (`0` JS/HTTP errors across all 4 routes), CI green (`13cef35`).
+- Canvas, Boardroom, Approvals, and Roster wired to FastAPI + WebSocket (`13cef35`).
 
-### Fast Track Slice 3 (Support & HR/Ops, Ticket Spike, Twin Lab, Audit, Replay, Brief) — DONE
-- Added `SupportAgent` (`backend/app/agents/support.py`), `HROpsAgent` (`backend/app/agents/hr_ops.py`), `simulate_ticket_spike` (`backend/app/twin/simulator.py`), `execute_ticket_spike_run` (`backend/app/workflow/ticket_spike.py`), and `POST /api/v1/scenarios/ticket-spike/start`, `POST /api/v1/twin/what-if`, `GET /api/v1/runs/{run_id}/brief` (`backend/app/api/routes/slice3.py`).
-- Added frontend **Twin Lab** (`/twin`), **Audit Ledger** (`/audit`), step-by-step Play/Pause replay scrubber (`TimelineScrubber.tsx`), `Delay 9d` / `3x Tickets` launchers (`IncidentFeed.tsx`), and **Export Brief (.md)** download buttons (`ApprovalsPage.tsx`, `BoardroomPage.tsx`).
+### Fast Track Slice 3 (Support & HR/Ops, Ticket Spike, Twin Lab, Audit, Replay, Brief) — DONE (PR #2 Merged)
+- `SupportAgent`, `HROpsAgent`, `simulate_ticket_spike`, `POST /api/v1/scenarios/ticket-spike/start`, `POST /api/v1/twin/what-if`, `GET /api/v1/runs/{run_id}/brief`, **Twin Lab** (`/twin`), **Audit Ledger** (`/audit`), step-by-step Play/Pause replay, and Brief Export (`796bd26`).
+
+### Fast Track Slice 4 (Slack, PO CSV, Admin Password, 5 CI Evals, Deploy, README, v1.0.0) — DONE
+- **Backend**: `backend/app/integrations/slack.py` (`not_configured` when `SLACK_WEBHOOK_URL` empty), `GET /api/v1/orders/export.csv`, `POST /api/v1/auth/verify` (`ADMIN_PASSWORD`), `GET /api/v1/integrations/status`.
+- **Frontend**: `IntegrationsPage.tsx` (`/integrations`), `SettingsPage.tsx` (`/settings`).
+- **5 CI Evals (`backend/evals/run_evals.py`)**: Added to `.github/workflows/ci.yml`.
+- **Deploy & Docs**: `backend/Dockerfile`, `docker-compose.yml`, `render.yaml`, `frontend/vercel.json`, `README.md`.
 - **Command Output**:
-  - `ruff check app tests` -> `All checks passed!`
-  - `pytest -v` -> `20 passed in 9.76s` (Slice 3 pipeline tested with `FakeTicketSpikeSequenceProvider` stub)
-  - `npm run lint` -> exit `0`; `npm run build` -> built in `1.88s` (`✓ 2705 modules transformed`)
-  - Chrome 1440×900 on `http://127.0.0.1:5174`: `0` HTTP errors, `0` console errors across `/twin` (Supplier Delay `46.2 -> 12` & Ticket Spike `45.5 -> 3.5`), `/audit` (`Events (4)`), `/approvals` (`Export Brief (.md)` + `RUN-4521`), and `/` (`32 runs`, replay controls).
+  - `ruff check app tests evals` -> `All checks passed!`
+  - `pytest -v` -> `23 passed in 9.57s`
+  - `python -m evals.run_evals` -> `All 5 eval scenarios passed.`
+  - `npm run lint` -> exit `0`; `npm run build` -> built in `1.03s` (`✓ 2706 modules transformed`)
+  - Chrome 1440×900 on `http://127.0.0.1:5174/integrations` & `/settings`: `0` HTTP errors, `0` console errors (`not_configured` Slack message + `Verified (open_local)` verified).
+
+---
+
+## Real vs. Not Configured Matrix
+
+| Feature | Status | Details |
+|---|---|---|
+| FastAPI + SQLAlchemy + Alembic + 30-run seed | **Real & Verified** | Live SQLite DB, Postgres fallback tested |
+| Twin Monte Carlo + Authority Gate + Trust Engine | **Real & Verified** | 1,000-iteration seeded simulator, L0–L4 promotion/demotion |
+| WebSocket + Canvas / Boardroom / Approvals / Roster / Twin Lab / Audit | **Real & Verified** | Verified in Chrome against `http://127.0.0.1:8000` |
+| PO CSV Export (`GET /api/v1/orders/export.csv`) & Brief Export (`.md`) | **Real & Verified** | 13 CSV lines (12 orders + header) |
+| Admin Password Guard (`ADMIN_PASSWORD`) | **Implemented / `not_configured` in `.env`** | Code enforced (`401` test passes); empty in local `.env` (`open_local`) |
+| Slack Incoming Webhook (`SLACK_WEBHOOK_URL`) | **Implemented / `not_configured` in `.env`** | Code + mock test verified; empty in local `.env` |
+| Live LLM Calls (Gemini / Ollama) | **BLOCKED (Not Configured)** | See `BLOCKERS` below |
+| Render / Vercel Cloud Deployment | **Config Ready / Not Deployed** | `render.yaml`, `Dockerfile`, `vercel.json` committed; awaits account login |
 
 ---
 
 ## BLOCKERS (Active)
 
-1. **No Live AI Model Available Yet (Blocks STEP A Live `models.list()` & Live LLM Execution)**:
+1. **No Live AI Model Available Yet (Blocks Live `models.list()` & Live LLM Execution)**:
    - `GEMINI_API_KEY` in `backend/.env` is empty (`AI_PROVIDER=ollama`, `GEMINI_API_KEY_LEN=0`).
    - Attempted automated `winget install Ollama.Ollama` and direct `curl.exe` download of `OllamaSetup.exe` v0.40.19 (`1,953,925,384` bytes / `1.81 GB`). Bandwidth on this network measured `146.1 KB/s` (`3h 32m` ETA for installer alone, before pulling `qwen2.5:3b`). Cancelled download to avoid multi-hour stall.
-   - **To Unblock**: Either paste `GEMINI_API_KEY=<key>` in `backend/.env` (backend automatically selects Gemini primary on restart) or install Ollama on faster network + run `ollama pull qwen2.5:3b`.
+2. **External Credentials Requiring User Account Login**:
+   - `SLACK_WEBHOOK_URL` (Slack app incoming webhook creation).
+   - Render & Vercel dashboard login/deployment.
