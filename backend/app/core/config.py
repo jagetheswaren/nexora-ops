@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model_fast: str = "qwen2.5:3b"
     ollama_model_strong: str = "qwen2.5:7b"
+    slack_webhook_url: str = ""
+    admin_password: str = ""
     cors_origins: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:5174,http://127.0.0.1:5174"

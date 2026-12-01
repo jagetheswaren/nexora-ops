@@ -5,8 +5,9 @@ import { MissionCanvas } from "./features/canvas/MissionCanvas";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { BoardroomPage } from "./pages/BoardroomPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { IntegrationsPage } from "./pages/IntegrationsPage";
 import { RosterPage } from "./pages/RosterPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { TwinLabPage } from "./pages/TwinLabPage";
 
 const queryClient = new QueryClient({
@@ -29,26 +30,8 @@ export function App() {
             <Route path="/roster" element={<RosterPage />} />
             <Route path="/approvals" element={<ApprovalsPage />} />
             <Route path="/audit" element={<AuditLogPage />} />
-            <Route
-              path="/integrations"
-              element={
-                <PlaceholderPage
-                  title="Integrations"
-                  milestone="Milestone 7"
-                  description="Slack, Google Sheets, and Gmail adapters with mock mode"
-                />
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <PlaceholderPage
-                  title="Settings"
-                  milestone="Milestone 2 / 3"
-                  description="Organization policies, limits, and AI provider selection"
-                />
-              }
-            />
+            <Route path="/integrations" element={<IntegrationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppShell>
