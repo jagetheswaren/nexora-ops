@@ -9,6 +9,7 @@ import {
   openRunWebSocket,
   rejectRun,
   startSupplierDelayRun,
+  startTicketSpikeRun,
 } from "../services/api";
 import type { AgentMessage, AgentProfile, ApiIncident, RunRecord } from "../types/operations";
 
@@ -48,6 +49,7 @@ interface MissionState {
   loadWorkspace: (preferredRunId?: string) => Promise<void>;
   selectRun: (runId: string) => Promise<void>;
   triggerLiveSupplierDelay: () => Promise<void>;
+  triggerLiveTicketSpike: () => Promise<void>;
   approveActiveRun: (notes?: string) => Promise<void>;
   rejectActiveRun: (notes?: string) => Promise<void>;
   runCommandInput: (input: string) => string;
@@ -232,6 +234,20 @@ export const useMissionStore = create<MissionState>((set, get) => ({
       set({
         actionPending: false,
         errorMessage: err instanceof Error ? err.message : "Failed to start supplier-delay run",
+      });
+    }
+  },
+
+  triggerLiveTicketSpike: async () => {
+    set({ actionPending: true, errorMessage: null, inspectorOpen: true });
+    try {
+      const started = await startTicketSpikeRun();
+      await get().loadWorkspace(started.run_id);
+      set({ actionPending: false });
+    } catch (err) {
+      set({
+        actionPending: false,
+        errorMessage: err instanceof Error ? err.message : "Failed to start ticket-spike run",
       });
     }
   },

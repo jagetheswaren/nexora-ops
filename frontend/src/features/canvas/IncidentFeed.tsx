@@ -11,6 +11,7 @@ export function IncidentFeed() {
     actionPending,
     selectRun,
     triggerLiveSupplierDelay,
+    triggerLiveTicketSpike,
   } = useMissionStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -38,21 +39,35 @@ export function IncidentFeed() {
         </div>
       </div>
 
-      <button
-        type="button"
-        disabled={actionPending || runState === "running" || runState === "queued"}
-        onClick={() => {
-          void triggerLiveSupplierDelay();
-          setMobileOpen(false);
-        }}
-        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] hover:opacity-90 disabled:opacity-50"
-      >
-        <span className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          New Supplier Delay Run
-        </span>
-        <Play className="w-3 h-3 fill-current" />
-      </button>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          disabled={actionPending || runState === "running" || runState === "queued"}
+          onClick={() => {
+            void triggerLiveSupplierDelay();
+            setMobileOpen(false);
+          }}
+          className="flex items-center justify-between px-2 py-1.5 rounded-[4px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[11px] font-medium text-[var(--accent)] hover:opacity-90 disabled:opacity-50"
+        >
+          <span className="flex items-center gap-1 truncate">
+            <Sparkles className="w-3 h-3 shrink-0" />
+            Delay 9d
+          </span>
+          <Play className="w-2.5 h-2.5 fill-current shrink-0" />
+        </button>
+        <button
+          type="button"
+          disabled={actionPending || runState === "running" || runState === "queued"}
+          onClick={() => {
+            void triggerLiveTicketSpike();
+            setMobileOpen(false);
+          }}
+          className="flex items-center justify-between px-2 py-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface-2)] text-[11px] font-medium text-[var(--text)] hover:border-[var(--accent)]/50 disabled:opacity-50"
+        >
+          <span className="truncate">3x Tickets</span>
+          <Play className="w-2.5 h-2.5 fill-current shrink-0" />
+        </button>
+      </div>
 
       <div className="space-y-1 max-h-64 overflow-y-auto">
         {visibleRuns.map((run) => {

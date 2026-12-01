@@ -119,3 +119,76 @@ def simulate_supplier_delay(
         stockout_after_pct=stockout_after,
         confidence=0.91,
     )
+
+
+def _monte_carlo_sla_breach_pct(
+    *,
+    backlog: float,
+    capacity_per_hour: float,
+    sla_window_hours: float = 8.0,
+    runs: int = 1000,
+    seed: int = 42,
+) -> float:
+    rng = random.Random(seed)
+    breaches = 0
+    for _ in range(runs):
+        sampled_backlog = max(1.0, rng.gauss(backlog, max(1.0, backlog * 0.14)))
+        sampled_cap = max(0.5, rng.gauss(capacity_per_hour, max(0.4, capacity_per_hour * 0.12)))
+        if (sampled_backlog / sampled_cap) > sla_window_hours:
+            breaches += 1
+    return round((breaches / max(runs, 1)) * 100.0, 1)
+
+
+def simulate_ticket_spike(
+    *,
+    open_tickets: int,
+    spike_multiplier: float,
+    staff_assigned: int,
+    shift_hours: float,
+    overtime_cost_usd: float,
+    remaining_budget_usd: float,
+    seed: int = 42,
+) -> TwinSimulationOutput:
+    effective_backlog = max(1.0, open_tickets * spike_multiplier)
+    baseline_cap_per_hr = max(3.5, open_tickets / 9.0)
+    mitigated_backlog = effective_backlog * (0.45 if staff_assigned >= 2 else 0.75)
+    staffed_cap_per_hr = baseline_cap_per_hr + max(1, staff_assigned) * (shift_hours / 4.0) * 3.2
+
+    breach_before = _monte_carlo_sla_breach_pct(
+        backlog=effective_backlog, capacity_per_hour=baseline_cap_per_hr, seed=seed
+    )
+    breach_after = _monte_carlo_sla_breach_pct(
+        backlog=mitigated_backlog, capacity_per_hour=staffed_cap_per_hr, seed=seed
+    )
+
+    before_risk = compute_risk_score(
+        stockout_pct=breach_before,
+        cost_usd=0.0,
+        remaining_budget_usd=remaining_budget_usd,
+        supplier_reliability=0.85,
+        complexity_score=25.0,
+    )
+    after_risk = compute_risk_score(
+        stockout_pct=breach_after,
+        cost_usd=overtime_cost_usd,
+        remaining_budget_usd=remaining_budget_usd,
+        supplier_reliability=0.95,
+        complexity_score=15.0,
+    )
+
+    baseline_hrs = round(effective_backlog / baseline_cap_per_hr, 1)
+    staffed_hrs = round(effective_backlog / staffed_cap_per_hr, 1)
+    baseline_cost = max(1.0, open_tickets * 15.0)
+    delta_pct = round(((overtime_cost_usd - baseline_cost) / baseline_cost) * 100.0, 1)
+
+    return TwinSimulationOutput(
+        before_risk=before_risk,
+        after_risk=after_risk,
+        cost_usd=round(overtime_cost_usd, 2),
+        cost_delta_pct=delta_pct,
+        days_of_stock_before=baseline_hrs,
+        days_of_stock_after=staffed_hrs,
+        stockout_before_pct=breach_before,
+        stockout_after_pct=breach_after,
+        confidence=0.89,
+    )
