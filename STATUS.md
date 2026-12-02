@@ -8,7 +8,8 @@
 5. **Cancelled 3.5-hour Ollama download stall & progressed Slice 2–4**: Cancelled `OllamaSetup.exe` (1.81 GB) download after measuring `146.1 KB/s` (`3h32m ETA`), logged it as a blocker, and continued shipping Slices 2–4 without stalling.
 6. **Added `:5174` to default CORS origins (`config.py`, `.env.example`)**: Port `5173` was occupied by an existing Vite process during local browser verification, so allowing `5174` ensures Vite fallback ports work seamlessly without killing unrelated dev processes.
 7. **Extracted shared workflow outcome/gate helpers (`backend/app/workflow/common.py`)**: Unified `record_step`, `finalize_outcome`, and `apply_gate_and_finish` across both `supplier-delay` and `ticket-spike` workflows to avoid logic duplication.
-8. **Optional `ADMIN_PASSWORD` enforcement (`backend/app/api/routes/slice4.py`)**: Enforces `hmac.compare_digest` (`401` on mismatch) whenever `ADMIN_PASSWORD` is configured in `.env`, while allowing `open_local` mode when unset (`not_configured`).
+8. **Optional `ADMIN_PASSWORD` enforcement (`backend/app/core/security.py`)**: Enforces `hmac.compare_digest` (`401` on mismatch) via `require_admin` across all mutating endpoints (`/scenarios/*`, `/runs/*/approve|reject`, `/agents/*/promote|trust-evaluate`, `/policies/*`, `/integrations/slack/notify`), while allowing `open_local` mode when unset.
+9. **Launch Hardening & Global Real-Time Sync (`main.py`, `security.py`, `governance.py`, `missionStore.ts`)**: Added `SecurityHeadersMiddleware`, `RateLimitMiddleware` (`429` + `Retry-After`), startup `hub.set_loop` + auto-seed when empty, `GET /api/v1/company/overview`, global `/ws/live` WebSocket subscription, `frontend/Dockerfile`, and 3-service `docker-compose.yml` + `render.yaml`.
 
 ---
 
@@ -42,10 +43,10 @@
 - **Deploy & Docs**: `backend/Dockerfile`, `docker-compose.yml`, `render.yaml`, `frontend/vercel.json`, `README.md`.
 - **Command Output**:
   - `ruff check app tests evals` -> `All checks passed!`
-  - `pytest -v` -> `23 passed in 9.57s`
+  - `pytest -v` -> `26 passed in 18.57s` (including `test_security_headers_and_company_overview`, `test_admin_guard_enforced_across_mutating_routes`, `test_rate_limiter_triggers_429`)
   - `python -m evals.run_evals` -> `All 5 eval scenarios passed.`
-  - `npm run lint` -> exit `0`; `npm run build` -> built in `1.03s` (`✓ 2706 modules transformed`)
-  - Chrome 1440×900 on `http://127.0.0.1:5174/integrations` & `/settings`: `0` HTTP errors, `0` console errors (`not_configured` Slack message + `Verified (open_local)` verified).
+  - `npm run lint` -> exit `0`; `npm run build` -> built in `2.01s` (`✓ 2706 modules transformed`)
+  - Chrome 1440×900 on `http://127.0.0.1:5174/` & `/integrations`: `0` HTTP errors, `0` console errors (`live ws` indicator active + `Department Budgets (5)` & `Low-Stock Watchlist (1)` rendered).
 
 ---
 
@@ -66,9 +67,9 @@
 
 ## BLOCKERS (Active)
 
-1. **No Live AI Model Available (`GEMINI_API_KEY` empty & `qwen2.5:3b` pull incomplete)**:
+1. **No Live AI Model Available (`GEMINI_API_KEY` empty & `qwen2.5:0.5b` pull at `51%`)**:
    - `GEMINI_API_KEY` in `backend/.env` is empty (`GEMINI_API_KEY_LEN=0`).
-   - Ollama v0.40.19 (`C:\Users\jaget\AppData\Local\Programs\Ollama\ollama.exe`) is installed and `ollama serve` runs headless on `127.0.0.1:11434`. `ollama pull qwen2.5:3b` reached `89 MB / 1.9 GB` at `520 KB/s` (`58m 57s` remaining ETA), so it was paused/cancelled (cached blobs stay in `~/.ollama/models/blobs` for quick resume).
+   - Ollama v0.40.19 (`C:\Users\jaget\AppData\Local\Programs\Ollama\ollama.exe`) is running headless on `127.0.0.1:11434`. `ollama pull qwen2.5:0.5b` reached `204 MB / 397 MB (51%)` at `107 KB/s` (`~30m` remaining ETA on this connection). Cached blobs are saved in `~/.ollama/models/blobs` to resume anytime.
 2. **External Credentials Requiring User Account Login**:
    - `SLACK_WEBHOOK_URL` (Slack app incoming webhook creation).
    - Render & Vercel dashboard login/deployment.

@@ -1,10 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.routes.slice1 import StartRunResponse
+from app.core.security import require_admin
 from app.database.connection import DbSession
 from app.models import AuthorityDecision, Incident, Run, RunMessage, Simulation
 from app.twin.simulator import simulate_supplier_delay, simulate_ticket_spike
@@ -36,7 +37,11 @@ class TwinWhatIfRequest(BaseModel):
     remaining_budget_usd: float = Field(default=14400.0, ge=100.0, le=500000.0)
 
 
-@router.post("/api/v1/scenarios/ticket-spike/start", response_model=StartRunResponse)
+@router.post(
+    "/api/v1/scenarios/ticket-spike/start",
+    response_model=StartRunResponse,
+    dependencies=[Depends(require_admin)],
+)
 def start_ticket_spike(
     body: StartTicketSpikeRequest,
     background_tasks: BackgroundTasks,

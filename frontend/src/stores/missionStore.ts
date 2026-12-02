@@ -6,6 +6,7 @@ import {
   fetchRunDetail,
   fetchRuns,
   mapApiRunRecord,
+  openGlobalWebSocket,
   openRunWebSocket,
   rejectRun,
   startSupplierDelayRun,
@@ -46,6 +47,7 @@ interface MissionState {
   setCommandOpen: (open: boolean) => void;
   setCommandQuery: (query: string) => void;
   scrubToStep: (index: number) => void;
+  connectLiveFeed: () => () => void;
   loadWorkspace: (preferredRunId?: string) => Promise<void>;
   selectRun: (runId: string) => Promise<void>;
   triggerLiveSupplierDelay: () => Promise<void>;
@@ -129,6 +131,35 @@ export const useMissionStore = create<MissionState>((set, get) => ({
       activeNodeId: msg.toNodeId,
       runState: isAtEnd ? mapStatusToRunState(run.status) : "idle",
     });
+  },
+
+  connectLiveFeed: () => {
+    let closed = false;
+    let reconnectTimer: number | null = null;
+    let globalWs: WebSocket | null = null;
+
+    const attach = () => {
+      if (closed) return;
+      globalWs = openGlobalWebSocket(
+        (evt) => {
+          const eventRunId = typeof evt.run_id === "string" ? evt.run_id : undefined;
+          void get().loadWorkspace(eventRunId || get().activeRunId || undefined);
+        },
+        (connected) => set({ wsConnected: connected }),
+      );
+      globalWs.addEventListener("close", () => {
+        if (!closed) {
+          reconnectTimer = window.setTimeout(attach, 4000);
+        }
+      });
+    };
+
+    attach();
+    return () => {
+      closed = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (globalWs) globalWs.close();
+    };
   },
 
   loadWorkspace: async (preferredRunId) => {

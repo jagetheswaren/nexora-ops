@@ -41,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     actionPending,
     setCommandOpen,
     setCommandQuery,
+    connectLiveFeed,
     loadWorkspace,
     triggerLiveSupplierDelay,
     runCommandInput,
@@ -48,7 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void loadWorkspace();
-  }, [loadWorkspace]);
+    return connectLiveFeed();
+  }, [loadWorkspace, connectLiveFeed]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [commandResult, setCommandResult] = useState<string | null>(null);

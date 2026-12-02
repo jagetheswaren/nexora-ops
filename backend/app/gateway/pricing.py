@@ -12,6 +12,18 @@ class ModelPrice:
 # Only prices directly observed (local Ollama = $0) are populated.
 # Cloud model prices return None (stored as SQL NULL) until verified from live/official docs.
 MODEL_PRICING: dict[str, ModelPrice] = {
+    "qwen2.5:0.5b": ModelPrice(
+        input_per_1m=0.0,
+        output_per_1m=0.0,
+        source_url="local://ollama",
+        checked_date="2026-12-02",
+    ),
+    "qwen2.5:1.5b": ModelPrice(
+        input_per_1m=0.0,
+        output_per_1m=0.0,
+        source_url="local://ollama",
+        checked_date="2026-12-02",
+    ),
     "qwen2.5:3b": ModelPrice(
         input_per_1m=0.0,
         output_per_1m=0.0,
