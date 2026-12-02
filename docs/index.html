@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEXORA OPS — Autonomous Enterprise Operations Platform</title>
+    <meta
+      name="description"
+      content="Multi-agent enterprise operations command environment with 1,000-run Monte Carlo Digital Twin, Authority Gate, and Earned Autonomy (L0-L4)."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0b0b0c;
+        --surface: #141415;
+        --surface-2: #1c1c1f;
+        --border: #26262a;
+        --border-strong: #38383e;
+        --text: #f2f2f0;
+        --muted: #8e8e93;
+        --accent: #d4ff3a;
+        --accent-soft: rgba(212, 255, 58, 0.12);
+        --success: #34d399;
+        --warning: #f5a524;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Geist", system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
+      }
+
+      .num {
+        font-family: "Geist Mono", ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(11, 11, 12, 0.9);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav-inner {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .nav-links a:hover {
+        color: var(--text);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+      }
+
+      .btn-accent {
+        background: var(--accent);
+        color: #0b0b0c;
+        border-color: var(--accent);
+      }
+
+      .btn-accent:hover {
+        opacity: 0.92;
+        background: var(--accent);
+      }
+
+      section {
+        padding: 56px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--accent);
+        font-size: 11px;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        margin: 0 0 14px;
+      }
+
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.02em;
+        margin: 0 0 6px;
+      }
+
+      .lead {
+        max-width: 700px;
+        color: var(--muted);
+        font-size: 15px;
+        margin: 0 0 24px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 14px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 18px;
+      }
+
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .kpi {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 16px;
+      }
+
+      .kpi-val {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .kpi-lbl {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .tab-btn {
+        padding: 6px 11px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .tab-btn.active {
+        background: var(--surface-2);
+        color: var(--accent);
+        border-color: var(--border-strong);
+      }
+
+      .screen-frame {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      .screen-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .screen-caption {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        color: var(--muted);
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+      }
+
+      .slider-group {
+        margin-bottom: 14px;
+      }
+
+      .slider-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      pre {
+        margin: 0;
+        padding: 14px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow-x: auto;
+        font-family: "Geist Mono", monospace;
+        font-size: 12px;
+        color: var(--text);
+      }
+
+      footer {
+        padding: 28px 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 720px) {
+        .nav-links {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container nav-inner">
+        <a href="#top" class="brand font-display">
+          <span class="brand-dot"></span>
+          <span>NEXORA OPS</span>
+          <span class="num" style="font-size: 11px; color: var(--muted); font-weight: 400">v1.0.0</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#about">About</a>
+          <a href="#screens">Views</a>
+          <a href="#autonomy">Earned Autonomy</a>
+          <a href="#twin">Twin Simulator</a>
+          <a href="#quickstart">Quickstart</a>
+        </nav>
+        <div class="nav-actions">
+          <a
+            class="btn"
+            href="https://github.com/jagetheswaren/nexora-ops/releases/tag/v1.0.0"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Release v1.0.0
+          </a>
+          <a
+            class="btn btn-accent"
+            href="https://github.com/jagetheswaren/nexora-ops"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub Repo
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section>
+        <div class="container">
+          <div class="eyebrow num">AUTONOMOUS OPERATIONS COMMAND ENVIRONMENT</div>
+          <h1 class="font-display">Multi-Agent Enterprise Operations with Earned Autonomy.</h1>
+          <p class="lead">
+            Instead of an ordinary admin dashboard or chatbot, NEXORA OPS puts specialized AI agents inside a live
+            operational canvas: agents debate against real inventory, budgets, and precedents, verify outcomes in a
+            1,000-run Monte Carlo Digital Twin, and clear an explainable L0–L4 Authority Gate.
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <a class="btn btn-accent" href="#screens">Explore Console Views</a>
+            <a class="btn" href="#twin">Try Twin Formula Live</a>
+            <a class="btn" href="https://github.com/jagetheswaren/nexora-ops" target="_blank" rel="noreferrer">
+              View Source on GitHub
+            </a>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-val num">6</div>
+              <div class="kpi-lbl">Specialist Agents (Orchestrator to Critic)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val num">L0–L4</div>
+              <div class="kpi-lbl">Earned Autonomy Governance Tiers</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val num">1,000</div>
+              <div class="kpi-lbl">Monte Carlo Runs per Decision</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val num">23 / 5</div>
+              <div class="kpi-lbl">Pytest Suite &amp; CI Eval Scenarios Passing</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="about">
+        <div class="container">
+          <h2 class="font-display">About NEXORA OPS</h2>
+          <p class="lead">
+            Built to model how real autonomous operations software coordinates workflows safely under financial and SLA
+            constraints.
+          </p>
+          <div class="grid-3">
+            <div class="panel">
+              <div class="num" style="color: var(--accent); font-size: 11px; margin-bottom: 6px">01 / CANVAS FIRST</div>
+              <strong style="display: block; margin-bottom: 6px">Live Execution Graph</strong>
+              <span style="color: var(--muted); font-size: 13px">
+                Every workflow streams step-by-step via WebSockets across orthogonal graph lanes from Intake through
+                Specialist Debate, Twin Simulation, Authority Gate, and Outcome.
+              </span>
+            </div>
+            <div class="panel">
+              <div class="num" style="color: var(--accent); font-size: 11px; margin-bottom: 6px">
+                02 / PROBATION &amp; TRUST
+              </div>
+              <strong style="display: block; margin-bottom: 6px">Earned Autonomy Engine</strong>
+              <span style="color: var(--muted); font-size: 13px">
+                Agents earn promotion after 20+ runs with &ge;90% approval and accurate Twin forecasts—never automatic
+                without manager sign-off. Human overrides auto-demote one tier.
+              </span>
+            </div>
+            <div class="panel">
+              <div class="num" style="color: var(--accent); font-size: 11px; margin-bottom: 6px">
+                03 / HARDENED AI GATEWAY
+              </div>
+              <strong style="display: block; margin-bottom: 6px">Multi-Provider + Firewall</strong>
+              <span style="color: var(--muted); font-size: 13px">
+                Supports Gemini primary with local Ollama fallback, structured JSON validation retries, MCP tool
+                authorization checks, prompt-injection scanning, and secret redaction.
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screens">
+        <div class="container">
+          <h2 class="font-display">Verified Console Views</h2>
+          <p class="lead">Captured directly from the running FastAPI + React console at 1440&times;900.</p>
+
+          <div class="tabs" role="tablist" aria-label="Console screenshots">
+            <button class="tab-btn active" data-img="screenshots/canvas.jpg" data-cap="Mission Control Canvas (/) — Live workflow graph, Incident Feed, Inspector, and Replay Scrubber">
+              Canvas
+            </button>
+            <button class="tab-btn" data-img="screenshots/boardroom.jpg" data-cap="Boardroom (/boardroom) — Debate transcript, filter tabs, and gateway token telemetry">
+              Boardroom
+            </button>
+            <button class="tab-btn" data-img="screenshots/twin-lab.jpg" data-cap="Digital Twin Lab (/twin) — Interactive 1,000-run Monte Carlo what-if sliders">
+              Twin Lab
+            </button>
+            <button class="tab-btn" data-img="screenshots/approvals.jpg" data-cap="Approvals Queue (/approvals) — Authority Gate escalation, PO CSV & Executive Brief exports">
+              Approvals
+            </button>
+            <button class="tab-btn" data-img="screenshots/roster.jpg" data-cap="Earned Autonomy Roster (/roster) — L0-L4 levels, spend caps, and Trust Events ledger">
+              Roster
+            </button>
+            <button class="tab-btn" data-img="screenshots/audit-ledger.jpg" data-cap="Audit Ledger (/audit) — Searchable immutable log of promotions, approvals, and alerts">
+              Audit Ledger
+            </button>
+            <button class="tab-btn" data-img="screenshots/integrations.jpg" data-cap="Integrations & Exports (/integrations) — Environment connector status, Slack alert, and PO CSV">
+              Integrations
+            </button>
+          </div>
+
+          <div class="screen-frame">
+            <img id="screen-img" src="screenshots/canvas.jpg" alt="NEXORA OPS console view" />
+            <div class="screen-caption">
+              <span id="screen-cap">
+                Mission Control Canvas (/) — Live workflow graph, Incident Feed, Inspector, and Replay Scrubber
+              </span>
+              <span class="num">1440 &times; 900 · FastAPI + SQLite/Postgres</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="autonomy">
+        <div class="container">
+          <h2 class="font-display">Earned Autonomy &amp; Governance</h2>
+          <p class="lead">Every agent executes within explicit spend limits, risk limits, and role-based tool policies.</p>
+          <div class="panel" style="padding: 0; overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Name</th>
+                  <th>Execution Rule</th>
+                  <th>Default Tool Access</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num" style="color: var(--muted)">L0</td>
+                  <td>Observe</td>
+                  <td>Suggests actions only; cannot draft or mutate state</td>
+                  <td class="num">read-only</td>
+                </tr>
+                <tr>
+                  <td class="num">L1</td>
+                  <td>Draft</td>
+                  <td>Prepares recommendations; human executes externally</td>
+                  <td class="num">read-only (writes denied)</td>
+                </tr>
+                <tr>
+                  <td class="num" style="color: var(--warning)">L2</td>
+                  <td>Act with approval</td>
+                  <td>Stages action and escalates to manager approval queue</td>
+                  <td class="num">draft writes + approval gate</td>
+                </tr>
+                <tr>
+                  <td class="num" style="color: var(--success)">L3</td>
+                  <td>Act within limits</td>
+                  <td>Auto-executes when cost &le; spend cap &amp; Twin risk &le; risk limit</td>
+                  <td class="num">bounded auto-execute</td>
+                </tr>
+                <tr>
+                  <td class="num" style="color: var(--accent)">L4</td>
+                  <td>Autonomous</td>
+                  <td>Full domain autonomy; escalates policy/budget exceptions only</td>
+                  <td class="num">domain autonomous</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="twin">
+        <div class="container">
+          <h2 class="font-display">Interactive Twin Preview (Supplier Delay)</h2>
+          <p class="lead">
+            Browser-side preview of the deterministic runway and risk math mirrored from
+            <span class="num">backend/app/twin/simulator.py</span>.
+          </p>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Primary Delay (days)</span>
+                  <span class="num" id="lbl-delay">9d</span>
+                </div>
+                <input id="sl-delay" type="range" min="1" max="21" value="9" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Backup Expedite Qty</span>
+                  <span class="num" id="lbl-qty">120 units</span>
+                </div>
+                <input id="sl-qty" type="range" min="0" max="260" step="10" value="120" />
+              </div>
+              <div class="slider-group" style="margin-bottom: 0">
+                <div class="slider-label">
+                  <span>Proposed Spend (USD)</span>
+                  <span class="num" id="lbl-cost">$4,400</span>
+                </div>
+                <input id="sl-cost" type="range" min="800" max="12000" step="200" value="4400" />
+              </div>
+            </div>
+            <div class="panel" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: center">
+              <div>
+                <div style="font-size: 12px; color: var(--muted)">Estimated Risk Score</div>
+                <div class="num" style="font-size: 24px; font-weight: 700; color: var(--accent)" id="out-risk">
+                  46.2 &rarr; 12.0
+                </div>
+              </div>
+              <div>
+                <div style="font-size: 12px; color: var(--muted)">Stock Runway</div>
+                <div class="num" style="font-size: 24px; font-weight: 700" id="out-days">6.0d &rarr; 10.8d</div>
+              </div>
+              <div>
+                <div style="font-size: 12px; color: var(--muted)">Procurement (L2) Gate</div>
+                <div class="num" style="font-size: 15px; font-weight: 600; color: var(--warning)" id="out-gate">
+                  REQUIRE_APPROVAL
+                </div>
+              </div>
+              <div>
+                <div style="font-size: 12px; color: var(--muted)">Operations Budget Impact</div>
+                <div class="num" style="font-size: 15px; font-weight: 600" id="out-budget">30.6% of $14,400</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart" style="border-bottom: none">
+        <div class="container">
+          <h2 class="font-display">Quickstart</h2>
+          <p class="lead">Run the full FastAPI + React + SQLite stack locally in two terminals or via Docker Compose.</p>
+          <div class="grid-2">
+            <div class="panel">
+              <div style="font-weight: 600; margin-bottom: 8px">Backend (FastAPI + Seed + Evals)</div>
+              <pre>cd backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item ..\.env.example .env
+.\venv\Scripts\alembic.exe upgrade head
+.\venv\Scripts\python.exe -m app.seed
+.\venv\Scripts\uvicorn.exe app.main:app --port 8000</pre>
+            </div>
+            <div class="panel">
+              <div style="font-weight: 600; margin-bottom: 8px">Frontend (React + Vite)</div>
+              <pre>cd frontend
+npm install
+npm run dev
+
+# Or run tests + 5 CI eval scenarios:
+cd ..\backend
+.\venv\Scripts\pytest.exe -v
+.\venv\Scripts\python.exe -m evals.run_evals</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container" style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px">
+        <span>NEXORA OPS · Autonomous Enterprise Operations Platform</span>
+        <span class="num">
+          <a href="https://github.com/jagetheswaren/nexora-ops" target="_blank" rel="noreferrer">
+            github.com/jagetheswaren/nexora-ops
+          </a>
+        </span>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("screen-img").src = btn.dataset.img;
+          document.getElementById("screen-cap").textContent = btn.dataset.cap;
+        });
+      });
+
+      const slDelay = document.getElementById("sl-delay");
+      const slQty = document.getElementById("sl-qty");
+      const slCost = document.getElementById("sl-cost");
+
+      function updateTwinPreview() {
+        const delay = Number(slDelay.value);
+        const qty = Number(slQty.value);
+        const cost = Number(slCost.value);
+        const onHand = 150;
+        const demand = 25;
+        const remainingBudget = 14400;
+
+        document.getElementById("lbl-delay").textContent = delay + "d";
+        document.getElementById("lbl-qty").textContent = qty + " units";
+        document.getElementById("lbl-cost").textContent = "$" + cost.toLocaleString();
+
+        const daysBefore = (onHand / demand).toFixed(1);
+        const daysAfter = ((onHand + qty) / demand).toFixed(1);
+        const stockoutBefore = Math.min(100, Math.max(5, ((5 + delay) * demand > onHand ? 85 + delay : 40)));
+        const coverageRatio = Math.min(1, (onHand + qty) / (6 * demand));
+        const stockoutAfter = Math.max(0, Math.round((1 - coverageRatio) * 100));
+        const beforeRisk = (0.4 * stockoutBefore + 0.2 * 16 + 0.1 * 30).toFixed(1);
+        const budgetPct = Math.min(100, (cost / remainingBudget) * 100);
+        const afterRisk = (0.4 * stockoutAfter + 0.3 * budgetPct + 0.2 * 4 + 0.1 * 20).toFixed(1);
+
+        document.getElementById("out-risk").textContent = `${beforeRisk} \u2192 ${afterRisk}`;
+        document.getElementById("out-days").textContent = `${daysBefore}d \u2192 ${daysAfter}d`;
+        document.getElementById("out-budget").textContent = `${budgetPct.toFixed(1)}% of $14,400`;
+
+        const gateEl = document.getElementById("out-gate");
+        if (cost > remainingBudget) {
+          gateEl.textContent = "BLOCKED (Budget)";
+          gateEl.style.color = "#ff5a4e";
+        } else {
+          gateEl.textContent = "REQUIRE_APPROVAL";
+          gateEl.style.color = "var(--warning)";
+        }
+      }
+
+      [slDelay, slQty, slCost].forEach((el) => el.addEventListener("input", updateTwinPreview));
+      updateTwinPreview();
+    </script>
+  </body>
+</html>
