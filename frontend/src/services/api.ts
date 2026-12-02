@@ -323,13 +323,25 @@ export function fetchIntegrationsStatus(): Promise<IntegrationStatusSummary> {
   return requestJson("/api/v1/integrations/status");
 }
 
+const ADMIN_STORAGE_KEY = "nexora_admin_password";
+
+export function setStoredAdminPassword(password: string): void {
+  if (password) {
+    sessionStorage.setItem(ADMIN_STORAGE_KEY, password);
+  } else {
+    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+  }
+}
+
 export function sendSlackNotification(payload: {
   title: string;
   summary: string;
   run_id?: string;
 }): Promise<{ configured: boolean; status: string; detail?: string; http_status?: number }> {
+  const adminPw = sessionStorage.getItem(ADMIN_STORAGE_KEY);
   return requestJson("/api/v1/integrations/slack/notify", {
     method: "POST",
+    headers: adminPw ? { "X-Admin-Password": adminPw } : undefined,
     body: JSON.stringify(payload),
   });
 }

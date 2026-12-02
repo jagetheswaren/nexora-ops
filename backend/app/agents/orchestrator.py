@@ -37,15 +37,26 @@ class OrchestratorAgent(BaseAgent):
         incident_title: str,
         incident_summary: str,
         run_id: str,
+        category: str = "Supply Chain",
         custom_providers: list[LLMProvider] | None = None,
     ) -> tuple[PlanOutput, LLMCall]:
-        precedents = find_precedents(db, category="Supply Chain", limit=2)
+        precedents = find_precedents(db, category=category, limit=2)
         prec_text = "; ".join(f"{p.id}: {p.decision}" for p in precedents) or "None"
+        if category.lower() == "support":
+            assignment = (
+                "Use playbook_id='PB-SUP-03', acting_agent_id='support', "
+                "assigned_agents=['support', 'hr-ops', 'finance', 'critic']."
+            )
+        else:
+            assignment = (
+                "Use playbook_id='PB-SUPPLY-01', acting_agent_id='procurement', "
+                "assigned_agents=['procurement', 'finance', 'critic']."
+            )
         prompt = (
-            f"Incident: {incident_title}\nDetails: {incident_summary}\n"
+            f"Incident ({category}): {incident_title}\nDetails: {incident_summary}\n"
             f"Past precedents: {prec_text}\n"
-            "Assign acting_agent_id='procurement' and "
-            "assigned_agents=['procurement', 'finance', 'critic']."
+            f"{assignment}\n"
+            "Cite exact numbers from the details in reasoning."
         )
         return self.run_structured(
             db, prompt=prompt, schema=PlanOutput, risk_score=30.0,

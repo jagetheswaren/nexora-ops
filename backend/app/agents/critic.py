@@ -19,7 +19,7 @@ class CriticAgent(BaseAgent):
     agent_id = "critic"
     system_prompt = (
         "You are the NEXORA OPS Risk / Critic Agent. Challenge proposals against budget "
-        "and stockout risks, and propose a concrete balanced compromise."
+        "and stockout/SLA risks using input numbers, and propose a concrete compromise."
     )
 
     def critique(

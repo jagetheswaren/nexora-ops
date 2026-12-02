@@ -56,7 +56,7 @@ def execute_ticket_spike_run(
 
         plan, _ = orch.create_plan(
             db, incident_title=inc.title, incident_summary=inc.summary,
-            run_id=run_id, custom_providers=custom_providers,
+            run_id=run_id, category="Support", custom_providers=custom_providers,
         )
         run.playbook_id = plan.playbook_id
         run.current_stage = "triage"

@@ -66,9 +66,9 @@
 
 ## BLOCKERS (Active)
 
-1. **No Live AI Model Available Yet (Blocks Live `models.list()` & Live LLM Execution)**:
-   - `GEMINI_API_KEY` in `backend/.env` is empty (`AI_PROVIDER=ollama`, `GEMINI_API_KEY_LEN=0`).
-   - Attempted automated `winget install Ollama.Ollama` and direct `curl.exe` download of `OllamaSetup.exe` v0.40.19 (`1,953,925,384` bytes / `1.81 GB`). Bandwidth on this network measured `146.1 KB/s` (`3h 32m` ETA for installer alone, before pulling `qwen2.5:3b`). Cancelled download to avoid multi-hour stall.
+1. **No Live AI Model Available (`GEMINI_API_KEY` empty & `qwen2.5:3b` pull incomplete)**:
+   - `GEMINI_API_KEY` in `backend/.env` is empty (`GEMINI_API_KEY_LEN=0`).
+   - Ollama v0.40.19 (`C:\Users\jaget\AppData\Local\Programs\Ollama\ollama.exe`) is installed and `ollama serve` runs headless on `127.0.0.1:11434`. `ollama pull qwen2.5:3b` reached `89 MB / 1.9 GB` at `520 KB/s` (`58m 57s` remaining ETA), so it was paused/cancelled (cached blobs stay in `~/.ollama/models/blobs` for quick resume).
 2. **External Credentials Requiring User Account Login**:
    - `SLACK_WEBHOOK_URL` (Slack app incoming webhook creation).
    - Render & Vercel dashboard login/deployment.
