@@ -18,9 +18,27 @@ import type {
 export const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const WS_BASE = API_BASE.replace(/^http/i, "ws");
 
+const ADMIN_STORAGE_KEY = "nexora_admin_password";
+
+export function setStoredAdminPassword(password: string): void {
+  if (password) {
+    sessionStorage.setItem(ADMIN_STORAGE_KEY, password);
+  } else {
+    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+  }
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const adminPw = sessionStorage.getItem(ADMIN_STORAGE_KEY);
+  const method = (init?.method || "GET").toUpperCase();
+  const authHeader =
+    adminPw && method !== "GET" ? { "X-Admin-Password": adminPw } : undefined;
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeader,
+      ...(init?.headers || {}),
+    },
     ...init,
   });
   if (!response.ok) {
@@ -323,27 +341,57 @@ export function fetchIntegrationsStatus(): Promise<IntegrationStatusSummary> {
   return requestJson("/api/v1/integrations/status");
 }
 
-const ADMIN_STORAGE_KEY = "nexora_admin_password";
-
-export function setStoredAdminPassword(password: string): void {
-  if (password) {
-    sessionStorage.setItem(ADMIN_STORAGE_KEY, password);
-  } else {
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
-  }
-}
-
 export function sendSlackNotification(payload: {
   title: string;
   summary: string;
   run_id?: string;
 }): Promise<{ configured: boolean; status: string; detail?: string; http_status?: number }> {
-  const adminPw = sessionStorage.getItem(ADMIN_STORAGE_KEY);
   return requestJson("/api/v1/integrations/slack/notify", {
     method: "POST",
-    headers: adminPw ? { "X-Admin-Password": adminPw } : undefined,
     body: JSON.stringify(payload),
   });
+}
+
+export interface CompanyOverview {
+  budgets: Array<{ department: string; total_usd: number; spent_usd: number; remaining_usd: number }>;
+  low_stock_items: Array<{
+    sku: string;
+    name: string;
+    on_hand: number;
+    reorder_point: number;
+    days_of_stock: number;
+  }>;
+  suppliers: Array<{ id: string; name: string; lead_time_mean: number; reliability: number }>;
+  recent_orders: Array<{
+    id: string;
+    sku: string;
+    qty: number;
+    supplier_id: string;
+    status: string;
+    cost_usd: number;
+  }>;
+}
+
+export function fetchCompanyOverview(): Promise<CompanyOverview> {
+  return requestJson("/api/v1/company/overview");
+}
+
+export function openGlobalWebSocket(
+  onEvent: (event: Record<string, unknown>) => void,
+  onStatus: (connected: boolean) => void,
+): WebSocket {
+  const ws = new WebSocket(`${WS_BASE}/ws/live`);
+  ws.onopen = () => onStatus(true);
+  ws.onclose = () => onStatus(false);
+  ws.onerror = () => onStatus(false);
+  ws.onmessage = (msg) => {
+    try {
+      onEvent(JSON.parse(msg.data) as Record<string, unknown>);
+    } catch {
+      // Ignore malformed frames.
+    }
+  };
+  return ws;
 }
 
 export function verifyAdminPassword(

@@ -1,6 +1,7 @@
 from fastapi import (
     APIRouter,
     BackgroundTasks,
+    Depends,
     HTTPException,
     WebSocket,
     WebSocketDisconnect,
@@ -8,6 +9,7 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field
 
+from app.core.security import require_admin
 from app.database.connection import DbSession
 from app.models import Incident, Run
 from app.websocket.hub import hub
@@ -34,7 +36,11 @@ class RunDecisionRequest(BaseModel):
     notes: str = ""
 
 
-@router.post("/api/v1/scenarios/supplier-delay/start", response_model=StartRunResponse)
+@router.post(
+    "/api/v1/scenarios/supplier-delay/start",
+    response_model=StartRunResponse,
+    dependencies=[Depends(require_admin)],
+)
 def start_supplier_delay(
     body: StartSupplierDelayRequest,
     background_tasks: BackgroundTasks,
@@ -64,7 +70,7 @@ def start_supplier_delay(
     return StartRunResponse(run_id=run.id, incident_id=inc.id, status=run.status)
 
 
-@router.post("/api/v1/runs/{run_id}/approve")
+@router.post("/api/v1/runs/{run_id}/approve", dependencies=[Depends(require_admin)])
 def approve_run(run_id: str, body: RunDecisionRequest, db: DbSession) -> dict[str, str]:
     try:
         run = decide_waiting_run(
@@ -75,7 +81,7 @@ def approve_run(run_id: str, body: RunDecisionRequest, db: DbSession) -> dict[st
     return {"run_id": run.id, "status": run.status, "outcome_summary": run.outcome_summary}
 
 
-@router.post("/api/v1/runs/{run_id}/reject")
+@router.post("/api/v1/runs/{run_id}/reject", dependencies=[Depends(require_admin)])
 def reject_run(run_id: str, body: RunDecisionRequest, db: DbSession) -> dict[str, str]:
     try:
         run = decide_waiting_run(

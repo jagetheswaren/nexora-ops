@@ -2,11 +2,12 @@ import csv
 import hmac
 import io
 
-from fastapi import APIRouter, Header, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.core.security import require_admin
 from app.database.connection import DbSession
 from app.integrations.slack import send_slack_message
 from app.models import AuditLog, PurchaseOrder
@@ -22,17 +23,6 @@ class SlackNotifyRequest(BaseModel):
 
 class AdminVerifyRequest(BaseModel):
     password: str = ""
-
-
-def _check_admin_header(provided: str | None) -> None:
-    expected = get_settings().admin_password.strip()
-    if not expected:
-        return
-    if not provided or not hmac.compare_digest(provided, expected):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-Admin-Password header.",
-        )
 
 
 @router.get("/api/v1/integrations/status")
@@ -59,13 +49,11 @@ def get_integrations_status() -> dict[str, object]:
     }
 
 
-@router.post("/api/v1/integrations/slack/notify")
+@router.post("/api/v1/integrations/slack/notify", dependencies=[Depends(require_admin)])
 def notify_slack(
     body: SlackNotifyRequest,
     db: DbSession,
-    x_admin_password: str | None = Header(default=None),
 ) -> dict[str, object]:
-    _check_admin_header(x_admin_password)
     result = send_slack_message(
         webhook_url=get_settings().slack_webhook_url,
         title=body.title,

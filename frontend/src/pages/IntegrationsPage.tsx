@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Download, Plug, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { Bell, CheckCircle2, Database, Download, Plug, ShieldAlert } from "lucide-react";
 import {
+  fetchCompanyOverview,
   fetchIntegrationsStatus,
   getOrdersCsvUrl,
   sendSlackNotification,
@@ -16,6 +17,11 @@ export function IntegrationsPage() {
   const { data: status } = useQuery({
     queryKey: ["integrations-status"],
     queryFn: fetchIntegrationsStatus,
+  });
+
+  const { data: overview } = useQuery({
+    queryKey: ["company-overview"],
+    queryFn: fetchCompanyOverview,
   });
 
   const handleSlackTest = async () => {
@@ -36,13 +42,14 @@ export function IntegrationsPage() {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-4 sm:p-6 pb-24 max-w-5xl mx-auto space-y-4">
+    <div className="h-full overflow-y-auto p-4 sm:p-6 pb-24 max-w-6xl mx-auto space-y-4">
       <div>
         <h1 className="font-display text-xl font-semibold text-[var(--text)]">
-          Integrations &amp; Exports
+          Integrations &amp; Operations Data
         </h1>
         <p className="text-xs text-[var(--muted)] mt-0.5">
-          Real environment connector status, Slack incoming webhook, and purchase order CSV export
+          Environment connector status, Slack incoming webhook, purchase order CSV export, and live
+          budgets/inventory
         </p>
       </div>
 
@@ -139,6 +146,46 @@ export function IntegrationsPage() {
           </div>
         </section>
       </div>
+
+      {overview && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <section className="surface-panel p-4 space-y-3">
+            <div className="flex items-center gap-2 font-medium text-[var(--text)] border-b border-[var(--border)] pb-2">
+              <Database className="w-3.5 h-3.5 text-[var(--accent)]" />
+              Department Budgets ({overview.budgets.length})
+            </div>
+            <div className="divide-y divide-[var(--border)]">
+              {overview.budgets.map((b) => (
+                <div key={b.department} className="py-2 flex items-center justify-between">
+                  <span className="text-[var(--text)]">{b.department}</span>
+                  <span className="num text-[var(--muted)]">
+                    ${b.remaining_usd.toLocaleString()} left / ${b.total_usd.toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="surface-panel p-4 space-y-3">
+            <div className="flex items-center gap-2 font-medium text-[var(--text)] border-b border-[var(--border)] pb-2">
+              <Database className="w-3.5 h-3.5 text-[var(--warning)]" />
+              Low-Stock Watchlist ({overview.low_stock_items.length})
+            </div>
+            <div className="divide-y divide-[var(--border)]">
+              {overview.low_stock_items.map((item) => (
+                <div key={item.sku} className="py-2 flex items-center justify-between">
+                  <span className="text-[var(--text)]">
+                    <span className="num text-[var(--accent)]">{item.sku}</span> · {item.name}
+                  </span>
+                  <span className="num text-[var(--warning)]">
+                    {item.on_hand} units ({item.days_of_stock}d)
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
