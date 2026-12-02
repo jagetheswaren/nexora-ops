@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound, Settings } from "lucide-react";
-import { fetchHealth, fetchIntegrationsStatus, verifyAdminPassword } from "../services/api";
+import {
+  fetchHealth,
+  fetchIntegrationsStatus,
+  setStoredAdminPassword,
+  verifyAdminPassword,
+} from "../services/api";
 
 export function SettingsPage() {
   const [password, setPassword] = useState("");
@@ -17,8 +22,10 @@ export function SettingsPage() {
     setAuthStatus(null);
     try {
       const res = await verifyAdminPassword(password);
+      setStoredAdminPassword(password);
       setAuthStatus(`Verified (${res.mode})`);
     } catch (err) {
+      setStoredAdminPassword("");
       setAuthStatus(err instanceof Error ? err.message : "Verification failed");
     }
   };

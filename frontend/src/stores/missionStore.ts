@@ -287,6 +287,11 @@ export const useMissionStore = create<MissionState>((set, get) => ({
   runCommandInput: (raw) => {
     const q = raw.trim().toLowerCase();
     if (!q) return "Enter a command or scenario name.";
+    if (q.includes("ticket") || q.includes("support") || q.includes("spike")) {
+      void get().triggerLiveTicketSpike();
+      set({ commandOpen: false });
+      return "Started live ticket-spike run via API.";
+    }
     if (q.includes("delay") || q.includes("supplier") || q.includes("run") || q.includes("start")) {
       void get().triggerLiveSupplierDelay();
       set({ commandOpen: false });

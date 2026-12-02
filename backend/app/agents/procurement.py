@@ -21,7 +21,8 @@ class ProcurementAgent(BaseAgent):
     agent_id = "procurement"
     system_prompt = (
         "You are the NEXORA OPS Procurement Agent. Inspect inventory coverage, compare "
-        "registered suppliers, cite relevant past precedents, and propose a PO plan."
+        "registered suppliers, cite relevant past precedents, and propose a PO plan. "
+        "Always quote exact stock, daily demand, lead time, and cost numbers from input."
     )
 
     def propose(

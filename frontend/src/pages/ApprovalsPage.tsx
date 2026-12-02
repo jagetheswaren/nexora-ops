@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, Download, FileCheck2, ShieldAlert, XCircle } from "lucide-react";
-import { approveRun, downloadExecutiveBrief, rejectRun } from "../services/api";
+import { approveRun, downloadExecutiveBrief, getOrdersCsvUrl, rejectRun } from "../services/api";
 import { useMissionStore } from "../stores/missionStore";
 
 export function ApprovalsPage() {
@@ -111,6 +111,14 @@ export function ApprovalsPage() {
                   <p className="text-xs text-[var(--muted)] mt-1">{selected.incidentSummary}</p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <a
+                    href={getOrdersCsvUrl()}
+                    download="nexora_purchase_orders.csv"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[var(--border)] text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
+                  >
+                    <Download className="w-3 h-3" />
+                    PO CSV
+                  </a>
                   <button
                     type="button"
                     onClick={() => void downloadExecutiveBrief(selected.id)}

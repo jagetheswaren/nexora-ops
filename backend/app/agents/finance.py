@@ -21,7 +21,7 @@ class FinanceAgent(BaseAgent):
     agent_id = "finance"
     system_prompt = (
         "You are the NEXORA OPS Finance Agent. Audit proposed spend against remaining "
-        "departmental budget and agent spend caps. Object when proposed cost is excessive."
+        "departmental budget and agent spend caps. Cite exact dollar budget figures from input."
     )
 
     def review(
